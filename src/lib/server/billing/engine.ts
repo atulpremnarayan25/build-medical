@@ -101,8 +101,12 @@ async function loadContext(
 		store = s;
 	}
 	if (!store) {
-		const [firstStore] = await tx.select().from(storesTable).limit(1);
-		store = firstStore;
+		const stores = await tx.select().from(storesTable).limit(2);
+		if (stores.length === 1) {
+			store = stores[0];
+		} else {
+			throw new BillingError('TENANT_REQUIRED', 'storeId must be provided in multi-tenant environments', 400);
+		}
 	}
 	if (!store) throw new BillingError('NO_STORE', 'No store configured', 500);
 
@@ -110,7 +114,7 @@ async function loadContext(
 	const products = await tx
 		.select()
 		.from(productsTable)
-		.where(inArray(productsTable.id, productIds));
+		.where(and(inArray(productsTable.id, productIds), eq(productsTable.storeId, store.id)));
 	const productById = new Map(products.map((p) => [p.id, p]));
 	for (const pid of productIds) {
 		if (!productById.has(pid)) throw new BillingError('NOT_FOUND', `Product ${pid} not found`, 404);
@@ -375,7 +379,7 @@ export async function quoteSale(
 
 // ---------- Finalize ----------
 
-async function nextInvoiceNumber(tx: Executor, storeId: string): Promise<string> {
+async function nextInvoiceNumber(tx: Executor, storeId: string, prefix?: string | null): Promise<string> {
 	const existing = await tx
 		.select()
 		.from(invoiceSequencesTable)
@@ -406,7 +410,8 @@ async function nextInvoiceNumber(tx: Executor, storeId: string): Promise<string>
 			.where(eq(invoiceSequencesTable.id, seq.id));
 		value = seq.nextValue;
 	}
-	return `INV-${String(value).padStart(6, '0')}`;
+	const pfx = prefix || 'INV';
+	return `${pfx}-${String(value).padStart(6, '0')}`;
 }
 
 export interface InvoiceItemPayload {
@@ -481,7 +486,7 @@ export async function finalizeSale(
 		}
 
 		const totals = aggregateTotals(lines);
-		const invoiceNumber = await nextInvoiceNumber(tx, ctx.store.id);
+		const invoiceNumber = await nextInvoiceNumber(tx, ctx.store.id, ctx.store.invoicePrefix);
 
 		const paidPaise =
 			input.amountPaidAtSaleRupees !== undefined
@@ -494,7 +499,7 @@ export async function finalizeSale(
 			const [customer] = await tx
 				.select()
 				.from(customersTable)
-				.where(eq(customersTable.id, input.customerId))
+				.where(and(eq(customersTable.id, input.customerId), eq(customersTable.storeId, ctx.store.id)))
 				.limit(1);
 			if (!customer)
 				throw new BillingError('NOT_FOUND', `Customer ${input.customerId} not found`, 404);

@@ -22,32 +22,36 @@ describe('Phase 2 POS: Keyboard-First Billing & Inventory Deduction', () => {
 	let doloBatch: any;
 
 	beforeAll(async () => {
-		// Ensure store and admin exist
-		const stores = await db.select().from(storesTable).limit(1);
-		if (stores.length === 0) {
-			const [s] = await db
-				.insert(storesTable)
-				.values({
-					name: 'MedStock Central Pharmacy',
-					address: 'Main Market Road',
-					gstin: '09AABBC1234D1Z5',
-					drugLicenseNo: 'DL-20B-1234',
-					drugLicenseNo2: 'DL-21B-1234',
-					phone: '9876543210',
-					invoicePrefix: 'INV'
-				})
-				.returning();
-			storeId = s.id;
-		} else {
-			storeId = stores[0].id;
-		}
-
 		const admins = await db
 			.select()
 			.from(usersTable)
 			.where(eq(usersTable.username, 'admin'))
 			.limit(1);
 		adminUser = admins[0];
+
+		if (adminUser?.storeId) {
+			storeId = adminUser.storeId;
+		} else {
+			// Ensure store and admin exist
+			const stores = await db.select().from(storesTable).limit(1);
+			if (stores.length === 0) {
+				const [s] = await db
+					.insert(storesTable)
+					.values({
+						name: 'MedStock Central Pharmacy',
+						address: 'Main Market Road',
+						gstin: '09AABBC1234D1Z5',
+						drugLicenseNo: 'DL-20B-1234',
+						drugLicenseNo2: 'DL-21B-1234',
+						phone: '9876543210',
+						invoicePrefix: 'INV'
+					})
+					.returning();
+				storeId = s.id;
+			} else {
+				storeId = stores[0].id;
+			}
+		}
 
 		// Ensure product "Dolo 650" exists
 		const existingProducts = await db

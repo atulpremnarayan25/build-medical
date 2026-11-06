@@ -42,8 +42,16 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				const table = tableMap[item.tableName];
 				if (!table) throw new Error(`Unknown table: ${item.tableName}`);
 				const payload = { ...(item.payload as any) };
-				if (payload.storeId && locals.user?.storeId && payload.storeId !== locals.user.storeId) {
-					throw new Error('Tenant mismatch in sync payload');
+
+				// Multi-tenant security guard:
+				const storeScopedTables = new Set(['products', 'customers', 'suppliers', 'sales', 'purchases', 'payments']);
+				if (locals.user?.storeId) {
+					if (payload.storeId && payload.storeId !== locals.user.storeId) {
+						throw new Error('Tenant mismatch in sync payload: storeId does not match authenticated user');
+					}
+					if (storeScopedTables.has(item.tableName)) {
+						payload.storeId = locals.user.storeId;
+					}
 				}
 
 				if (item.tableName === 'batch_stock_events') {
@@ -56,6 +64,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 							.where(eq((table as any).id, item.rowId))
 							.limit(1);
 						if (existing.length === 0) {
+							// Ensure target batch belongs to user's store
+							if (locals.user?.storeId && payload.batchId) {
+								const [targetBatch] = await tx
+									.select({ productId: schema.batchesTable.productId })
+									.from(schema.batchesTable)
+									.where(eq(schema.batchesTable.id, payload.batchId))
+									.limit(1);
+								if (targetBatch) {
+									const [targetProd] = await tx
+										.select({ storeId: schema.productsTable.storeId })
+										.from(schema.productsTable)
+										.where(eq(schema.productsTable.id, targetBatch.productId))
+										.limit(1);
+									if (targetProd && targetProd.storeId && targetProd.storeId !== locals.user.storeId) {
+										throw new Error('Cross-tenant mutation forbidden: target batch belongs to another store');
+									}
+								}
+							}
+
 							await tx.insert(table as any).values(payload);
 
 							// And apply the delta to the local batch!
@@ -100,6 +127,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 						if (existing.length === 0) {
 							await tx.insert(table as any).values(payload);
 						} else {
+							// Prevent overwriting a record belonging to another store
+							if (existing[0].storeId && locals.user?.storeId && existing[0].storeId !== locals.user.storeId) {
+								throw new Error('Cross-tenant mutation forbidden: existing record belongs to another store');
+							}
+
 							const remoteUpdatedDate = new Date(payload.updatedAt || payload.created_at || 0);
 							const localUpdatedDate = new Date(
 								existing[0].updatedAt || existing[0].created_at || 0
@@ -113,9 +145,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 							}
 						}
 					} else if (item.operation === 'delete') {
-						// Soft delete? Normal delete? The schema uses soft-delete for most syncable tables (is_deleted = true)
-						// So a delete here might just mean applying the payload with is_deleted=true, but we handle it just in case
-						await tx.delete(table as any).where(eq((table as any).id, item.rowId));
+						const existing = await tx
+							.select()
+							.from(table as any)
+							.where(eq((table as any).id, item.rowId))
+							.limit(1);
+						if (existing.length > 0) {
+							if (existing[0].storeId && locals.user?.storeId && existing[0].storeId !== locals.user.storeId) {
+								throw new Error('Cross-tenant delete forbidden: existing record belongs to another store');
+							}
+							await tx.delete(table as any).where(eq((table as any).id, item.rowId));
+						}
 					}
 				}
 			});

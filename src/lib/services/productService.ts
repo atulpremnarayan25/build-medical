@@ -3,12 +3,12 @@ import type { Product, CreateProductInput } from '$lib/types/index.js';
 
 export function createProductService(repo: ProductRepository) {
 	return {
-		async getProducts(): Promise<Product[]> {
-			return repo.getAll();
+		async getProducts(storeId?: string): Promise<Product[]> {
+			return repo.getAll(storeId);
 		},
 
-		async getProduct(id: string): Promise<Product | null> {
-			return repo.getById(id);
+		async getProduct(id: string, storeId?: string): Promise<Product | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createProduct(input: CreateProductInput): Promise<Product> {
@@ -23,8 +23,8 @@ export function createProductService(repo: ProductRepository) {
 			return repo.delete(id);
 		},
 
-		async searchProducts(query: string): Promise<Product[]> {
-			return repo.search(query);
+		async searchProducts(query: string, storeId?: string): Promise<Product[]> {
+			return repo.search(query, storeId);
 		},
 
 		async getProductByBarcode(barcode: string, storeId?: string): Promise<Product | null> {

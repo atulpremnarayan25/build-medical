@@ -29,11 +29,11 @@ export async function GET({ url, locals }: any) {
 	}
 
 	if (supplierId) {
-		const purchases = await purchaseService.getPurchasesBySupplier(supplierId);
+		const purchases = await purchaseService.getPurchasesBySupplier(supplierId, storeId);
 		return json(purchases);
 	}
 
-	const purchases = await purchaseService.getPurchases();
+	const purchases = await purchaseService.getPurchases(undefined, undefined, storeId);
 	return json(purchases);
 }
 

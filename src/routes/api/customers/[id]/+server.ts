@@ -9,7 +9,8 @@ export async function GET({ params, locals }: RequestEvent) {
 		}
 
 		const { id } = params;
-		const customer = await customerService.getCustomer(id);
+		const storeId = locals.user.storeId || undefined;
+		const customer = await customerService.getCustomer(id, storeId);
 		if (!customer) {
 			return errorResponse('NOT_FOUND', 'Customer not found', 404);
 		}

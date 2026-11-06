@@ -38,11 +38,11 @@ export async function GET({ url, locals }: RequestEvent) {
 	}
 
 	if (customerId) {
-		const sales = await salesService.getSalesByCustomer(customerId);
+		const sales = await salesService.getSalesByCustomer(customerId, storeId);
 		return json(sales);
 	}
 
-	const sales = await salesService.getSales();
+	const sales = await salesService.getSales(undefined, undefined, storeId);
 	return json(sales);
 }
 

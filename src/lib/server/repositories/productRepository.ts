@@ -66,20 +66,24 @@ export class DbProductRepository implements ProductRepository {
 		};
 	}
 
-	async getAll(): Promise<Product[]> {
+	async getAll(storeId?: string): Promise<Product[]> {
+		const conditions = [eq(productsTable.isActive, true)];
+		if (storeId) conditions.push(eq(productsTable.storeId, storeId));
 		const rows = await this._db
 			.select()
 			.from(productsTable)
-			.where(eq(productsTable.isActive, true));
+			.where(and(...conditions));
 
 		return rows.map(mapToProduct);
 	}
 
-	async getById(id: string): Promise<Product | null> {
+	async getById(id: string, storeId?: string): Promise<Product | null> {
+		const conditions = [eq(productsTable.id, id)];
+		if (storeId) conditions.push(eq(productsTable.storeId, storeId));
 		const rows = await this._db
 			.select()
 			.from(productsTable)
-			.where(eq(productsTable.id, id))
+			.where(and(...conditions))
 			.limit(1);
 		if (rows.length === 0) return null;
 		return mapToProduct(rows[0]);
@@ -92,8 +96,12 @@ export class DbProductRepository implements ProductRepository {
 
 		let storeId = (input as any).storeId;
 		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
-			const [firstStore] = await this._db.select({ id: storesTable.id }).from(storesTable).limit(1);
-			storeId = firstStore?.id;
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		const values = {
@@ -191,23 +199,25 @@ export class DbProductRepository implements ProductRepository {
 		});
 	}
 
-	async search(query: string): Promise<Product[]> {
+	async search(query: string, storeId?: string): Promise<Product[]> {
 		const search = `%${query}%`;
+		const conditions = [
+			eq(productsTable.isActive, true),
+			or(
+				ilike(productsTable.name, search),
+				ilike(productsTable.genericName, search),
+				ilike(productsTable.manufacturer, search),
+				ilike(productsTable.category, search),
+				ilike(productsTable.barcode, search)
+			)!
+		];
+		if (storeId) {
+			conditions.push(eq(productsTable.storeId, storeId));
+		}
 		const rows = await this._db
 			.select()
 			.from(productsTable)
-			.where(
-				and(
-					eq(productsTable.isActive, true),
-					or(
-						ilike(productsTable.name, search),
-						ilike(productsTable.genericName, search),
-						ilike(productsTable.manufacturer, search),
-						ilike(productsTable.category, search),
-						ilike(productsTable.barcode, search)
-					)
-				)
-			);
+			.where(and(...conditions));
 		return rows.map(mapToProduct);
 	}
 

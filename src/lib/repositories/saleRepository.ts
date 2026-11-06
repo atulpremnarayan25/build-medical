@@ -1,7 +1,7 @@
 import type { Sale, CreateSaleInput, PaginatedResponse } from '$lib/types/index.js';
 
 export interface SaleRepository {
-	getAll(limit?: number, offset?: number): Promise<Sale[]>;
+	getAll(limit?: number, offset?: number, storeId?: string): Promise<Sale[]>;
 	getPaginated?(opts: {
 		page?: number;
 		limit?: number;
@@ -10,8 +10,8 @@ export interface SaleRepository {
 		search?: string;
 		storeId?: string;
 	}): Promise<PaginatedResponse<Sale>>;
-	getById(id: string): Promise<Sale | null>;
-	getByCustomerId(customerId: string): Promise<Sale[]>;
+	getById(id: string, storeId?: string): Promise<Sale | null>;
+	getByCustomerId(customerId: string, storeId?: string): Promise<Sale[]>;
 	create(input: CreateSaleInput): Promise<Sale>;
 	update(id: string, input: Partial<Sale>): Promise<Sale>;
 	updateStatus(id: string, status: Sale['status']): Promise<Sale>;
@@ -22,7 +22,7 @@ export interface SaleRepository {
 		dueAmount: number,
 		paymentStatus: Sale['paymentStatus']
 	): Promise<Sale>;
-	getByDateRange(from: string, to: string): Promise<Sale[]>;
+	getByDateRange(from: string, to: string, storeId?: string): Promise<Sale[]>;
 	getDashboardSummary?(storeId?: string): Promise<{
 		todaySalesCount: number;
 		todaySalesTotal: number;

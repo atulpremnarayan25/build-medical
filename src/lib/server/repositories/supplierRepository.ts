@@ -28,7 +28,12 @@ export class DbSupplierRepository implements SupplierRepository {
 		)`;
 	}
 
-	async getAll(): Promise<Supplier[]> {
+	async getAll(storeId?: string): Promise<Supplier[]> {
+		const conditions = [eq(suppliersTable.isActive, true)];
+		if (storeId) {
+			conditions.push(eq(suppliersTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				id: suppliersTable.id,
@@ -43,7 +48,7 @@ export class DbSupplierRepository implements SupplierRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(suppliersTable)
-			.where(eq(suppliersTable.isActive, true));
+			.where(and(...conditions));
 
 		return rows.map((r: any) => ({
 			...mapToSupplier(r),
@@ -51,7 +56,12 @@ export class DbSupplierRepository implements SupplierRepository {
 		}));
 	}
 
-	async getById(id: string): Promise<Supplier | null> {
+	async getById(id: string, storeId?: string): Promise<Supplier | null> {
+		const conditions = [eq(suppliersTable.id, id)];
+		if (storeId) {
+			conditions.push(eq(suppliersTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				id: suppliersTable.id,
@@ -66,7 +76,7 @@ export class DbSupplierRepository implements SupplierRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(suppliersTable)
-			.where(eq(suppliersTable.id, id))
+			.where(and(...conditions))
 			.limit(1);
 
 		if (rows.length === 0) return null;
@@ -80,9 +90,13 @@ export class DbSupplierRepository implements SupplierRepository {
 		const id = uuidv4();
 		const now = new Date();
 		let storeId = (input as any).storeId;
-		if (!storeId) {
-			const stores = await this._db.select().from(storesTable).limit(1);
-			storeId = stores[0]?.id;
+		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		const values = {
@@ -203,8 +217,20 @@ export class DbSupplierRepository implements SupplierRepository {
 		});
 	}
 
-	async search(query: string): Promise<Supplier[]> {
+	async search(query: string, storeId?: string): Promise<Supplier[]> {
 		const search = `%${query}%`;
+		const conditions = [
+			eq(suppliersTable.isActive, true),
+			or(
+				ilike(suppliersTable.name, search),
+				ilike(suppliersTable.contactPhone, search),
+				ilike(suppliersTable.address, search),
+				ilike(suppliersTable.gstin, search)
+			)!
+		];
+		if (storeId) {
+			conditions.push(eq(suppliersTable.storeId, storeId));
+		}
 		const rows = await this._db
 			.select({
 				id: suppliersTable.id,
@@ -219,17 +245,7 @@ export class DbSupplierRepository implements SupplierRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(suppliersTable)
-			.where(
-				and(
-					eq(suppliersTable.isActive, true),
-					or(
-						ilike(suppliersTable.name, search),
-						ilike(suppliersTable.contactPhone, search),
-						ilike(suppliersTable.address, search),
-						ilike(suppliersTable.gstin, search)
-					)
-				)
-			);
+			.where(and(...conditions));
 		return rows.map((r: any) => ({
 			...mapToSupplier(r),
 			outstandingBalance: Number(r.outstandingBalance || 0)

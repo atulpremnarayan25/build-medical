@@ -8,7 +8,8 @@ export async function GET({ params, locals }: RequestEvent) {
 			return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
 		}
 
-		const purchase = await purchaseService.getPurchase(params.id);
+		const storeId = locals.user.storeId || undefined;
+		const purchase = await purchaseService.getPurchase(params.id, storeId);
 		if (!purchase) {
 			return errorResponse('NOT_FOUND', 'Purchase not found', 404);
 		}

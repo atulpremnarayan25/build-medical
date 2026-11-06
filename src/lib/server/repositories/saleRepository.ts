@@ -227,7 +227,13 @@ export class DbSaleRepository implements SaleRepository {
 		};
 	}
 
-	async getAll(limit = 100, offset = 0): Promise<Sale[]> {
+	async getAll(limit = 100, offset = 0, storeId?: string): Promise<Sale[]> {
+		const conditions = [];
+		if (storeId) {
+			conditions.push(eq(salesTable.storeId, storeId));
+		}
+		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
 		const salesRows = await this._db
 			.select({
 				sale: salesTable,
@@ -235,6 +241,7 @@ export class DbSaleRepository implements SaleRepository {
 			})
 			.from(salesTable)
 			.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
+			.where(whereClause)
 			.orderBy(desc(salesTable.createdAt))
 			.limit(limit)
 			.offset(offset);
@@ -281,7 +288,12 @@ export class DbSaleRepository implements SaleRepository {
 		);
 	}
 
-	async getById(id: string): Promise<Sale | null> {
+	async getById(id: string, storeId?: string): Promise<Sale | null> {
+		const conditions = [eq(salesTable.id, id)];
+		if (storeId) {
+			conditions.push(eq(salesTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				sale: salesTable,
@@ -289,7 +301,7 @@ export class DbSaleRepository implements SaleRepository {
 			})
 			.from(salesTable)
 			.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
-			.where(eq(salesTable.id, id))
+			.where(and(...conditions))
 			.limit(1);
 
 		if (rows.length === 0) return null;
@@ -318,7 +330,12 @@ export class DbSaleRepository implements SaleRepository {
 		return mapSaleRow(rows[0].sale, items, rows[0].customerName);
 	}
 
-	async getByCustomerId(customerId: string): Promise<Sale[]> {
+	async getByCustomerId(customerId: string, storeId?: string): Promise<Sale[]> {
+		const conditions = [eq(salesTable.customerId, customerId)];
+		if (storeId) {
+			conditions.push(eq(salesTable.storeId, storeId));
+		}
+
 		const salesRows = await this._db
 			.select({
 				sale: salesTable,
@@ -326,7 +343,7 @@ export class DbSaleRepository implements SaleRepository {
 			})
 			.from(salesTable)
 			.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
-			.where(eq(salesTable.customerId, customerId))
+			.where(and(...conditions))
 			.orderBy(desc(salesTable.createdAt));
 
 		if (salesRows.length === 0) return [];
@@ -380,8 +397,12 @@ export class DbSaleRepository implements SaleRepository {
 
 		let storeId = _input.storeId;
 		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
-			const [firstStore] = await this._db.select({ id: storesTable.id }).from(storesTable).limit(1);
-			storeId = firstStore?.id;
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		let createdBy = _input.createdBy;
@@ -566,7 +587,15 @@ export class DbSaleRepository implements SaleRepository {
 		return this.getById(id) as Promise<Sale>;
 	}
 
-	async getByDateRange(from: string, to: string): Promise<Sale[]> {
+	async getByDateRange(from: string, to: string, storeId?: string): Promise<Sale[]> {
+		const conditions = [
+			gte(salesTable.createdAt, new Date(from)),
+			lte(salesTable.createdAt, new Date(to))
+		];
+		if (storeId) {
+			conditions.push(eq(salesTable.storeId, storeId));
+		}
+
 		const salesRows = await this._db
 			.select({
 				sale: salesTable,
@@ -574,9 +603,7 @@ export class DbSaleRepository implements SaleRepository {
 			})
 			.from(salesTable)
 			.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
-			.where(
-				and(gte(salesTable.createdAt, new Date(from)), lte(salesTable.createdAt, new Date(to)))
-			)
+			.where(and(...conditions))
 			.orderBy(desc(salesTable.createdAt));
 
 		if (salesRows.length === 0) return [];

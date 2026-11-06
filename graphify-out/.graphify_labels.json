@@ -1,7 +1,7 @@
 {
   "0": "types/index.ts",
   "1": "billing/engine.ts",
-  "2": "ref_types_js",
+  "2": "Purchase",
   "3": "errorResponse",
   "4": "Task List: Oracle Cloud Free Tier Deployment for MedStock ERP",
   "5": "Batch",
@@ -77,18 +77,18 @@
   "75": "8. UI/UX Ergonomics & \"The Clinical Console\" Design System",
   "76": "1. Executive Summary & High-Level Purpose",
   "77": "4. Technology Stack & Architectural Guardrails",
-  "78": "api/sales/+server.ts",
+  "78": "services/index.ts",
   "79": "schema.ts",
   "80": "common/index.ts",
-  "81": "seed.ts",
+  "81": "khataLedger.spec.ts",
   "82": "gstin.ts",
   "83": "start-store-server.sh",
   "84": "customers/[id]/+page.svelte",
   "85": "rum.ts",
   "86": "logout/+page.server.ts",
-  "87": "pull/+server.ts",
+  "87": "barcodeScanner.ts",
   "88": "overrides",
   "89": "vite.config.ts",
   "90": "drizzle-kit",
-  "91": "+page.ts"
+  "91": "dealScheme.ts"
 }

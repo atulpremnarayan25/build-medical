@@ -7,13 +7,14 @@ export async function GET({ url, locals }: any) {
 		return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
 	}
 
+	const storeId = locals.user.storeId || undefined;
 	const partyId = url.searchParams.get('partyId');
 	if (partyId) {
-		const payments = await paymentService.getPaymentsByParty(partyId);
+		const payments = await paymentService.getPaymentsByParty(partyId, storeId);
 		return json(payments);
 	}
 
-	const payments = await paymentService.getPayments();
+	const payments = await paymentService.getPayments(storeId);
 	return json(payments);
 }
 
@@ -38,6 +39,9 @@ export async function POST({ request, locals }) {
 	}
 
 	data.createdBy = locals.user.id;
+	if (locals.user.storeId) {
+		data.storeId = locals.user.storeId;
+	}
 
 	const payment = await paymentService.createPayment(data);
 	return json(payment);

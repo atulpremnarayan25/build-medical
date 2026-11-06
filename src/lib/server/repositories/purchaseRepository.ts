@@ -246,7 +246,13 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		};
 	}
 
-	async getAll(limit = 100, offset = 0): Promise<Purchase[]> {
+	async getAll(limit = 100, offset = 0, storeId?: string): Promise<Purchase[]> {
+		const conditions = [];
+		if (storeId) {
+			conditions.push(eq(purchasesTable.storeId, storeId));
+		}
+		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
 		const purchasesRows = await this._db
 			.select({
 				purchase: purchasesTable,
@@ -254,6 +260,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchasesTable)
 			.leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
+			.where(whereClause)
 			.orderBy(desc(purchasesTable.createdAt))
 			.limit(limit)
 			.offset(offset);
@@ -297,7 +304,12 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		);
 	}
 
-	async getById(id: string): Promise<Purchase | null> {
+	async getById(id: string, storeId?: string): Promise<Purchase | null> {
+		const conditions = [eq(purchasesTable.id, id)];
+		if (storeId) {
+			conditions.push(eq(purchasesTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				purchase: purchasesTable,
@@ -305,7 +317,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchasesTable)
 			.leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
-			.where(eq(purchasesTable.id, id))
+			.where(and(...conditions))
 			.limit(1);
 
 		if (rows.length === 0) return null;
@@ -332,7 +344,12 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		return mapPurchaseRow(rows[0].purchase, items, rows[0].supplierName);
 	}
 
-	async getBySupplierId(supplierId: string): Promise<Purchase[]> {
+	async getBySupplierId(supplierId: string, storeId?: string): Promise<Purchase[]> {
+		const conditions = [eq(purchasesTable.supplierId, supplierId)];
+		if (storeId) {
+			conditions.push(eq(purchasesTable.storeId, storeId));
+		}
+
 		const purchasesRows = await this._db
 			.select({
 				purchase: purchasesTable,
@@ -340,10 +357,12 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchasesTable)
 			.leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
-			.where(eq(purchasesTable.supplierId, supplierId))
+			.where(and(...conditions))
 			.orderBy(desc(purchasesTable.createdAt));
 
 		if (purchasesRows.length === 0) return [];
+
+		const purchaseIds = purchasesRows.map(({ purchase }: any) => purchase.id);
 
 		const allItems = await this._db
 			.select({
@@ -361,18 +380,34 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchaseItemsTable)
 			.leftJoin(batchesTable, eq(purchaseItemsTable.batchId, batchesTable.id))
-			.leftJoin(productsTable, eq(batchesTable.productId, productsTable.id));
+			.leftJoin(productsTable, eq(batchesTable.productId, productsTable.id))
+			.where(inArray(purchaseItemsTable.purchaseId, purchaseIds));
+
+		const itemsByPurchaseId = new Map<string, any[]>();
+		for (const item of allItems) {
+			const list = itemsByPurchaseId.get(item.purchaseId);
+			if (list) list.push(item);
+			else itemsByPurchaseId.set(item.purchaseId, [item]);
+		}
 
 		return purchasesRows.map(({ purchase, supplierName }: any) =>
 			mapPurchaseRow(
 				purchase,
-				allItems.filter((i: any) => i.purchaseId === purchase.id),
+				itemsByPurchaseId.get(purchase.id) || [],
 				supplierName
 			)
 		);
 	}
 
-	async getByDateRange(from: string, to: string): Promise<Purchase[]> {
+	async getByDateRange(from: string, to: string, storeId?: string): Promise<Purchase[]> {
+		const conditions = [
+			gte(purchasesTable.createdAt, new Date(from)),
+			lte(purchasesTable.createdAt, new Date(to))
+		];
+		if (storeId) {
+			conditions.push(eq(purchasesTable.storeId, storeId));
+		}
+
 		const purchasesRows = await this._db
 			.select({
 				purchase: purchasesTable,
@@ -380,15 +415,12 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchasesTable)
 			.leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
-			.where(
-				and(
-					gte(purchasesTable.createdAt, new Date(from)),
-					lte(purchasesTable.createdAt, new Date(to))
-				)
-			)
+			.where(and(...conditions))
 			.orderBy(desc(purchasesTable.createdAt));
 
 		if (purchasesRows.length === 0) return [];
+
+		const purchaseIds = purchasesRows.map(({ purchase }: any) => purchase.id);
 
 		const allItems = await this._db
 			.select({
@@ -406,12 +438,20 @@ export class DbPurchaseRepository implements PurchaseRepository {
 			})
 			.from(purchaseItemsTable)
 			.leftJoin(batchesTable, eq(purchaseItemsTable.batchId, batchesTable.id))
-			.leftJoin(productsTable, eq(batchesTable.productId, productsTable.id));
+			.leftJoin(productsTable, eq(batchesTable.productId, productsTable.id))
+			.where(inArray(purchaseItemsTable.purchaseId, purchaseIds));
+
+		const itemsByPurchaseId = new Map<string, any[]>();
+		for (const item of allItems) {
+			const list = itemsByPurchaseId.get(item.purchaseId);
+			if (list) list.push(item);
+			else itemsByPurchaseId.set(item.purchaseId, [item]);
+		}
 
 		return purchasesRows.map(({ purchase, supplierName }: any) =>
 			mapPurchaseRow(
 				purchase,
-				allItems.filter((i: any) => i.purchaseId === purchase.id),
+				itemsByPurchaseId.get(purchase.id) || [],
 				supplierName
 			)
 		);
@@ -425,8 +465,12 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		// Resolve valid storeId
 		let storeId = _input.storeId;
 		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
-			const stores = await this._db.select().from(storesTable).limit(1);
-			storeId = stores[0]?.id;
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		// Validate UUID helper for createdBy FK

@@ -25,7 +25,8 @@
 		AlertCircle,
 		ArrowUpRight,
 		Eye,
-		Printer
+		Printer,
+		ShoppingBag
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 
@@ -45,6 +46,13 @@
 	let totalPaidAmount = $derived(sales.reduce((acc, s) => acc + (s.paidAmount || 0), 0));
 	let totalPendingAmount = $derived(sales.reduce((acc, s) => acc + (s.dueAmount || 0), 0));
 	let h1SalesCount = $derived(sales.filter((s) => s.notes && s.notes.includes('H1')).length);
+	let onlineOrdersCount = $derived(
+		sales.filter(
+			(s) =>
+				(s as any).status === 'online_pending' ||
+				(s.notes && s.notes.includes('[Online Storefront Order]'))
+		).length
+	);
 
 	let filteredSales = $derived.by(() => {
 		let list = sales;
@@ -57,7 +65,13 @@
 					(s.notes && s.notes.toLowerCase().includes(query))
 			);
 		}
-		if (statusFilter !== 'all') {
+		if (statusFilter === 'online_pending') {
+			list = list.filter(
+				(s) =>
+					(s as any).status === 'online_pending' ||
+					(s.notes && s.notes.includes('[Online Storefront Order]'))
+			);
+		} else if (statusFilter !== 'all') {
 			list = list.filter((s) => s.paymentStatus === statusFilter);
 		}
 		if (saleTypeFilter !== 'all') {
@@ -206,6 +220,24 @@
 		</div>
 	</div>
 
+	<!-- Online Orders Notification Banner -->
+	{#if onlineOrdersCount > 0}
+		<div class="flex items-center justify-between rounded-xl border border-warning/40 bg-warning-light/30 px-4 py-2.5 text-xs text-warning shadow-2xs">
+			<div class="flex items-center gap-2 font-semibold">
+				<ShoppingBag size={16} class="text-warning animate-bounce" />
+				<span>{onlineOrdersCount} incoming online storefront {onlineOrdersCount === 1 ? 'order' : 'orders'} pending counter fulfillment</span>
+			</div>
+			<button
+				onclick={() => {
+					statusFilter = 'online_pending';
+				}}
+				class="font-bold underline text-warning hover:opacity-80 cursor-pointer"
+			>
+				Filter Online Orders &rarr;
+			</button>
+		</div>
+	{/if}
+
 	<!-- Filters & Quick Search Toolbar -->
 	<div
 		class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
@@ -231,6 +263,9 @@
 				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Payment Statuses</option>
+				{#if onlineOrdersCount > 0}
+					<option value="online_pending">🛒 Online Storefront Orders ({onlineOrdersCount})</option>
+				{/if}
 				<option value="paid">Paid</option>
 				<option value="partial">Partial</option>
 				<option value="unpaid">Unpaid / Credit</option>

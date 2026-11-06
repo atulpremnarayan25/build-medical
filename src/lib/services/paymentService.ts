@@ -15,12 +15,12 @@ export function createPaymentService(
 	internalLedgerService?: ReturnType<typeof createLedgerService>
 ) {
 	return {
-		async getPayments(): Promise<Payment[]> {
-			return repo.getAll();
+		async getPayments(storeId?: string): Promise<Payment[]> {
+			return repo.getAll(storeId);
 		},
 
-		async getPayment(id: string): Promise<Payment | null> {
-			return repo.getById(id);
+		async getPayment(id: string, storeId?: string): Promise<Payment | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createPayment(input: CreatePaymentInput): Promise<Payment> {
@@ -129,12 +129,12 @@ export function createPaymentService(
 			return payment;
 		},
 
-		async getPaymentsByParty(partyId: string): Promise<Payment[]> {
-			return repo.getByPartyId(partyId);
+		async getPaymentsByParty(partyId: string, storeId?: string): Promise<Payment[]> {
+			return repo.getByPartyId(partyId, storeId);
 		},
 
-		async getPaymentsByDateRange(from: string, to: string): Promise<Payment[]> {
-			return repo.getByDateRange(from, to);
+		async getPaymentsByDateRange(from: string, to: string, storeId?: string): Promise<Payment[]> {
+			return repo.getByDateRange(from, to, storeId);
 		}
 	};
 }

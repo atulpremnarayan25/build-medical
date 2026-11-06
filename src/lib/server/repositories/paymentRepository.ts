@@ -34,40 +34,63 @@ export class DbPaymentRepository implements PaymentRepository {
 		};
 	}
 
-	async getAll(): Promise<Payment[]> {
-		const rows = await this._db.select().from(paymentsTable).orderBy(desc(paymentsTable.createdAt));
-		return rows.map((r: any) => this._mapPayment(r));
-	}
+	async getAll(storeId?: string): Promise<Payment[]> {
+		const conditions = [];
+		if (storeId) {
+			conditions.push(eq(paymentsTable.storeId, storeId));
+		}
+		const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-	async getById(id: string): Promise<Payment | null> {
 		const rows = await this._db
 			.select()
 			.from(paymentsTable)
-			.where(eq(paymentsTable.id, id))
+			.where(whereClause)
+			.orderBy(desc(paymentsTable.createdAt));
+		return rows.map((r: any) => this._mapPayment(r));
+	}
+
+	async getById(id: string, storeId?: string): Promise<Payment | null> {
+		const conditions = [eq(paymentsTable.id, id)];
+		if (storeId) {
+			conditions.push(eq(paymentsTable.storeId, storeId));
+		}
+
+		const rows = await this._db
+			.select()
+			.from(paymentsTable)
+			.where(and(...conditions))
 			.limit(1);
 		if (rows.length === 0) return null;
 		return this._mapPayment(rows[0]);
 	}
 
-	async getByPartyId(partyId: string): Promise<Payment[]> {
+	async getByPartyId(partyId: string, storeId?: string): Promise<Payment[]> {
+		const conditions = [or(eq(paymentsTable.customerId, partyId), eq(paymentsTable.supplierId, partyId))!];
+		if (storeId) {
+			conditions.push(eq(paymentsTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select()
 			.from(paymentsTable)
-			.where(or(eq(paymentsTable.customerId, partyId), eq(paymentsTable.supplierId, partyId)))
+			.where(and(...conditions))
 			.orderBy(desc(paymentsTable.createdAt));
 		return rows.map((r: any) => this._mapPayment(r));
 	}
 
-	async getByDateRange(from: string, to: string): Promise<Payment[]> {
+	async getByDateRange(from: string, to: string, storeId?: string): Promise<Payment[]> {
+		const conditions = [
+			gte(paymentsTable.createdAt, new Date(from)),
+			lte(paymentsTable.createdAt, new Date(to))
+		];
+		if (storeId) {
+			conditions.push(eq(paymentsTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select()
 			.from(paymentsTable)
-			.where(
-				and(
-					gte(paymentsTable.createdAt, new Date(from)),
-					lte(paymentsTable.createdAt, new Date(to))
-				)
-			)
+			.where(and(...conditions))
 			.orderBy(desc(paymentsTable.createdAt));
 		return rows.map((r: any) => this._mapPayment(r));
 	}
@@ -86,14 +109,20 @@ export class DbPaymentRepository implements PaymentRepository {
 			Boolean(_input.customerId);
 
 		const direction = isCustomer ? 'customer_payment' : 'supplier_payment';
-		const customerId = isCustomer ? _input.partyId || _input.customerId || null : null;
-		const supplierId = !isCustomer ? _input.partyId || _input.supplierId || null : null;
+		const rawCust = _input.partyId || _input.customerId || null;
+		const customerId = isCustomer && rawCust && rawCust !== 'walk-in' ? rawCust : null;
+		const rawSup = _input.partyId || _input.supplierId || null;
+		const supplierId = !isCustomer && rawSup && rawSup !== 'walk-in' ? rawSup : null;
 
 		// Resolve valid storeId
 		let storeId = _input.storeId;
 		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
-			const [firstStore] = await this._db.select({ id: storesTable.id }).from(storesTable).limit(1);
-			storeId = firstStore?.id;
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		// Resolve valid createdBy

@@ -9,10 +9,11 @@ export async function GET({ url, locals }: RequestEvent) {
 		}
 
 		const q = url.searchParams.get('q') || url.searchParams.get('search');
-		let suppliers = await supplierService.getSuppliers();
+		const storeId = locals.user.storeId || undefined;
+		let suppliers = await supplierService.getSuppliers(storeId);
 
 		if (q) {
-			suppliers = await supplierService.searchSuppliers(q);
+			suppliers = await supplierService.searchSuppliers(q, storeId);
 		}
 
 		return jsonResponse(suppliers);

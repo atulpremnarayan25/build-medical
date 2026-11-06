@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db/index.js';
 import { storesTable } from '$lib/server/db/schema.js';
 import { jsonResponse, errorResponse } from '$lib/server/apiUtils.js';
-import { eq } from 'drizzle-orm';
+import { eq, ne, and } from 'drizzle-orm';
 import type { RequestEvent } from './$types.js';
 
 export async function GET({ locals }: RequestEvent) {
@@ -56,6 +56,29 @@ export async function POST({ locals, request }: RequestEvent) {
 		if (dl2 !== undefined) updateData.drugLicenseNo2 = String(dl2).trim();
 		if (prefix !== undefined) updateData.invoicePrefix = String(prefix).trim();
 		if (terms !== undefined) updateData.invoiceTerms = String(terms).trim();
+		if (body.description !== undefined) updateData.description = String(body.description).trim();
+		if (body.logoUrl !== undefined) updateData.logoUrl = String(body.logoUrl).trim();
+		if (body.bannerUrl !== undefined) updateData.bannerUrl = String(body.bannerUrl).trim();
+
+		if (body.slug !== undefined) {
+			const candidateSlug = String(body.slug).trim().toLowerCase();
+			const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+			if (!slugRegex.test(candidateSlug) || candidateSlug.length < 2) {
+				return errorResponse('BAD_REQUEST', 'Store slug must contain only lowercase letters, numbers, and hyphens (min 2 chars)', 400);
+			}
+
+			const existingSlug = await db
+				.select({ id: storesTable.id })
+				.from(storesTable)
+				.where(and(eq(storesTable.slug, candidateSlug), ne(storesTable.id, storeId)))
+				.limit(1);
+
+			if (existingSlug.length > 0) {
+				return errorResponse('CONFLICT', `The store slug "${candidateSlug}" is already taken by another store.`, 409);
+			}
+
+			updateData.slug = candidateSlug;
+		}
 
 		if (store) {
 			const [updated] = await db

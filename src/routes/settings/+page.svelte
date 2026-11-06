@@ -17,7 +17,10 @@
 		Download,
 		HardDrive,
 		Wifi,
-		RefreshCw
+		RefreshCw,
+		Globe,
+		ExternalLink,
+		ShoppingBag
 	} from '@lucide/svelte';
 
 	let { data } = $props();
@@ -45,6 +48,10 @@
 	// Store profile state
 	let storeProfile = $state({
 		name: '',
+		slug: '',
+		description: '',
+		logoUrl: '',
+		bannerUrl: '',
 		address: '',
 		phone: '',
 		email: '',
@@ -80,6 +87,10 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					name: storeProfile.name,
+					slug: storeProfile.slug,
+					description: storeProfile.description,
+					logoUrl: storeProfile.logoUrl,
+					bannerUrl: storeProfile.bannerUrl,
 					address: storeProfile.address,
 					phone: storeProfile.phone,
 					email: storeProfile.email,
@@ -107,6 +118,10 @@
 	$effect(() => {
 		if (data.store) {
 			storeProfile.name = data.store.name || '';
+			storeProfile.slug = data.store.slug || '';
+			storeProfile.description = data.store.description || '';
+			storeProfile.logoUrl = data.store.logoUrl || '';
+			storeProfile.bannerUrl = data.store.bannerUrl || '';
 			storeProfile.address = data.store.address || '';
 			storeProfile.phone = data.store.phone || '';
 			storeProfile.email = data.store.email || '';
@@ -389,6 +404,56 @@
 									type="text"
 									bind:value={storeProfile.name}
 									required
+									class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+								/>
+							</div>
+
+							<div class="sm:col-span-2 rounded-lg border border-accent/20 bg-accent-light/10 p-3.5 space-y-2">
+								<div class="flex items-center justify-between">
+									<label
+										for="set-biz-slug"
+										class="block text-xs font-bold text-accent"
+										>Public E-Commerce Storefront Slug</label
+									>
+									{#if storeProfile.slug}
+										<a
+											href="/shop/{storeProfile.slug}"
+											target="_blank"
+											rel="noreferrer"
+											class="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
+										>
+											<ShoppingBag size={12} />
+											Visit Storefront
+											<ExternalLink size={10} />
+										</a>
+									{/if}
+								</div>
+								<div class="flex items-center gap-2">
+									<span class="text-xs font-mono text-text-muted select-none">/shop/</span>
+									<input
+										id="set-biz-slug"
+										type="text"
+										bind:value={storeProfile.slug}
+										placeholder="e.g. rk"
+										class="flex-1 rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs font-semibold text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+									/>
+								</div>
+								<p class="text-[11px] text-text-muted">
+									Your customers can browse live products and place orders at this unique web address.
+								</p>
+							</div>
+
+							<div class="sm:col-span-2">
+								<label
+									for="set-biz-desc"
+									class="mb-1 block text-xs font-semibold text-text-secondary"
+									>Storefront Tagline / Description</label
+								>
+								<input
+									id="set-biz-desc"
+									type="text"
+									bind:value={storeProfile.description}
+									placeholder="e.g. Trusted neighborhood pharmacy delivering authentic healthcare supplies"
 									class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 								/>
 							</div>

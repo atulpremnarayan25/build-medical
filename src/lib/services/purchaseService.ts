@@ -9,12 +9,12 @@ export function createPurchaseService(
 	internalBatchService?: ReturnType<typeof createBatchService>
 ) {
 	return {
-		async getPurchases(): Promise<Purchase[]> {
-			return repo.getAll();
+		async getPurchases(limit?: number, offset?: number, storeId?: string): Promise<Purchase[]> {
+			return repo.getAll(limit, offset, storeId);
 		},
 
-		async getPurchase(id: string): Promise<Purchase | null> {
-			return repo.getById(id);
+		async getPurchase(id: string, storeId?: string): Promise<Purchase | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createPurchase(input: CreatePurchaseInput): Promise<Purchase> {
@@ -82,12 +82,12 @@ export function createPurchaseService(
 			return repo.updatePaymentDetails(id, paidAmount, dueAmount, paymentStatus);
 		},
 
-		async getPurchasesBySupplier(supplierId: string): Promise<Purchase[]> {
-			return repo.getBySupplierId(supplierId);
+		async getPurchasesBySupplier(supplierId: string, storeId?: string): Promise<Purchase[]> {
+			return repo.getBySupplierId(supplierId, storeId);
 		},
 
-		async getPurchasesByDateRange(from: string, to: string): Promise<Purchase[]> {
-			return repo.getByDateRange(from, to);
+		async getPurchasesByDateRange(from: string, to: string, storeId?: string): Promise<Purchase[]> {
+			return repo.getByDateRange(from, to, storeId);
 		},
 
 		async getPaginatedPurchases(opts: {

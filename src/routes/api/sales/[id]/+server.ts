@@ -8,7 +8,8 @@ export async function GET({ params, locals }: RequestEvent) {
 			return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
 		}
 
-		const sale = await salesService.getSale(params.id);
+		const storeId = locals.user.storeId || undefined;
+		const sale = await salesService.getSale(params.id, storeId);
 		if (!sale) {
 			return errorResponse('NOT_FOUND', 'Sale not found', 404);
 		}

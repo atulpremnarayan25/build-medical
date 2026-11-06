@@ -3,12 +3,12 @@ import type { Customer, CreateCustomerInput } from '$lib/types/index.js';
 
 export function createCustomerService(repo: CustomerRepository) {
 	return {
-		async getCustomers(): Promise<Customer[]> {
-			return repo.getAll();
+		async getCustomers(storeId?: string): Promise<Customer[]> {
+			return repo.getAll(storeId);
 		},
 
-		async getCustomer(id: string): Promise<Customer | null> {
-			return repo.getById(id);
+		async getCustomer(id: string, storeId?: string): Promise<Customer | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createCustomer(input: CreateCustomerInput): Promise<Customer> {
@@ -27,8 +27,8 @@ export function createCustomerService(repo: CustomerRepository) {
 			return repo.delete(id);
 		},
 
-		async searchCustomers(query: string): Promise<Customer[]> {
-			return repo.search(query);
+		async searchCustomers(query: string, storeId?: string): Promise<Customer[]> {
+			return repo.search(query, storeId);
 		}
 	};
 }

@@ -9,11 +9,12 @@ export async function GET({ url, locals }: RequestEvent) {
 		}
 
 		const q = url.searchParams.get('q') || url.searchParams.get('search');
+		const storeId = locals.user.storeId || undefined;
 		// The API Spec mentions "sortable by balance (UI §4.5)" - we can manually sort here or assume it's in service
-		let customers = await customerService.getCustomers();
+		let customers = await customerService.getCustomers(storeId);
 
 		if (q) {
-			customers = await customerService.searchCustomers(q);
+			customers = await customerService.searchCustomers(q, storeId);
 		}
 
 		// Sorting

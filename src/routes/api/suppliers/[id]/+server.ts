@@ -9,7 +9,8 @@ export async function GET({ params, locals }: RequestEvent) {
 		}
 
 		const { id } = params;
-		const supplier = await supplierService.getSupplier(id);
+		const storeId = locals.user.storeId || undefined;
+		const supplier = await supplierService.getSupplier(id, storeId);
 		if (!supplier) {
 			return errorResponse('NOT_FOUND', 'Supplier not found', 404);
 		}

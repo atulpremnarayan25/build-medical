@@ -4,6 +4,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
 import { usersTable, storesTable } from '$lib/server/db/schema.js';
 import { createSession, hashPassword } from '$lib/server/auth/index.js';
+import { eq } from 'drizzle-orm';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user) {
@@ -11,28 +12,16 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 };
 
-/**
- * v1 assumes exactly one store (spec §1). Registration bootstraps it on first
- * run so the users.store_id FK always points at a real row.
- */
-async function ensureDefaultStore(): Promise<string> {
-	const existing = await db.select({ id: storesTable.id }).from(storesTable).limit(1);
-	if (existing.length > 0) return existing[0].id;
-
-	const [store] = await db
-		.insert(storesTable)
-		.values({ name: 'Main Store' })
-		.returning({ id: storesTable.id });
-	return store.id;
-}
-
 export const actions: Actions = {
 	default: async ({ request, cookies }) => {
 		const data = await request.formData();
+		const storeName = data.get('storeName');
+		const storeSlugRaw = data.get('storeSlug');
 		const name = data.get('name');
 		const username = data.get('username');
 		const password = data.get('password');
 		const confirmPassword = data.get('confirmPassword');
+		const invoicePrefixRaw = data.get('invoicePrefix');
 
 		if (
 			typeof name !== 'string' ||
@@ -46,6 +35,26 @@ export const actions: Actions = {
 			return fail(400, { error: 'Please fill in all required fields.' });
 		}
 
+		if (typeof storeName !== 'string' || !storeName.trim()) {
+			return fail(400, { error: 'Pharmacy / Store name is required.' });
+		}
+
+		// Slug resolution: use provided slug or derive from store name
+		let storeSlug = typeof storeSlugRaw === 'string' && storeSlugRaw.trim()
+			? storeSlugRaw.trim().toLowerCase()
+			: storeName
+					.toLowerCase()
+					.trim()
+					.replace(/[^a-z0-9]+/g, '-')
+					.replace(/^-+|-+$/g, '');
+
+		const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+		if (!slugRegex.test(storeSlug) || storeSlug.length < 2) {
+			return fail(400, {
+				error: 'Store URL slug must be at least 2 characters and contain only lowercase letters, numbers, and hyphens (e.g. rk or rk-pharmacy).'
+			});
+		}
+
 		if (password !== confirmPassword) {
 			return fail(400, { error: 'Passwords do not match.' });
 		}
@@ -54,23 +63,57 @@ export const actions: Actions = {
 			return fail(400, { error: 'Password must be at least 8 characters long.' });
 		}
 
-		const existingUsers = await db.select({ id: usersTable.id }).from(usersTable).limit(1);
-		if (existingUsers.length > 0) {
-			return fail(403, {
-				error: 'Registration is closed. Please ask an administrator to create your account.'
+		// Check if store slug is already registered
+		const existingStore = await db
+			.select({ id: storesTable.id })
+			.from(storesTable)
+			.where(eq(storesTable.slug, storeSlug))
+			.limit(1);
+
+		if (existingStore.length > 0) {
+			return fail(400, {
+				error: `The store URL slug "${storeSlug}" is already taken. Please choose another.`
 			});
 		}
 
+		// Check if username is already taken
+		const existingUser = await db
+			.select({ id: usersTable.id })
+			.from(usersTable)
+			.where(eq(usersTable.username, username.trim()))
+			.limit(1);
+
+		if (existingUser.length > 0) {
+			return fail(400, {
+				error: `Username "${username.trim()}" is already registered. Please choose another username.`
+			});
+		}
+
+		const prefix = typeof invoicePrefixRaw === 'string' && invoicePrefixRaw.trim()
+			? invoicePrefixRaw.trim().toUpperCase()
+			: storeSlug.substring(0, 4).toUpperCase();
+
 		const passwordHash = await hashPassword(password);
+
+		// Atomically create store and owner user
+		const [store] = await db
+			.insert(storesTable)
+			.values({
+				name: storeName.trim(),
+				slug: storeSlug,
+				invoicePrefix: prefix,
+				isActive: true
+			})
+			.returning({ id: storesTable.id });
 
 		const [user] = await db
 			.insert(usersTable)
 			.values({
-				storeId: await ensureDefaultStore(),
+				storeId: store.id,
 				username: username.trim(),
 				passwordHash,
 				name: name.trim(),
-				role: 'owner_admin', // First user owns the store
+				role: 'owner_admin',
 				isActive: true
 			})
 			.returning({ id: usersTable.id });

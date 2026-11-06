@@ -28,7 +28,12 @@ export class DbCustomerRepository implements CustomerRepository {
 		)`;
 	}
 
-	async getAll(): Promise<Customer[]> {
+	async getAll(storeId?: string): Promise<Customer[]> {
+		const conditions = [eq(customersTable.isActive, true)];
+		if (storeId) {
+			conditions.push(eq(customersTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				id: customersTable.id,
@@ -45,7 +50,7 @@ export class DbCustomerRepository implements CustomerRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(customersTable)
-			.where(eq(customersTable.isActive, true));
+			.where(and(...conditions));
 
 		return rows.map((r: any) => ({
 			...mapToCustomer(r),
@@ -53,7 +58,12 @@ export class DbCustomerRepository implements CustomerRepository {
 		}));
 	}
 
-	async getById(id: string): Promise<Customer | null> {
+	async getById(id: string, storeId?: string): Promise<Customer | null> {
+		const conditions = [eq(customersTable.id, id)];
+		if (storeId) {
+			conditions.push(eq(customersTable.storeId, storeId));
+		}
+
 		const rows = await this._db
 			.select({
 				id: customersTable.id,
@@ -70,7 +80,7 @@ export class DbCustomerRepository implements CustomerRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(customersTable)
-			.where(eq(customersTable.id, id))
+			.where(and(...conditions))
 			.limit(1);
 
 		if (rows.length === 0) return null;
@@ -83,9 +93,13 @@ export class DbCustomerRepository implements CustomerRepository {
 	async create(input: CreateCustomerInput): Promise<Customer> {
 		const id = uuidv4();
 		let storeId = (input as any).storeId;
-		if (!storeId) {
-			const stores = await this._db.select().from(storesTable).limit(1);
-			storeId = stores[0]?.id;
+		if (!storeId || storeId === '00000000-0000-0000-0000-000000000000') {
+			const stores = await this._db.select({ id: storesTable.id }).from(storesTable).limit(2);
+			if (stores.length === 1) {
+				storeId = stores[0].id;
+			} else {
+				throw new Error('TENANT_REQUIRED: storeId must be provided in multi-tenant environments');
+			}
 		}
 
 		const values: any = {
@@ -211,8 +225,20 @@ export class DbCustomerRepository implements CustomerRepository {
 		});
 	}
 
-	async search(query: string): Promise<Customer[]> {
+	async search(query: string, storeId?: string): Promise<Customer[]> {
 		const search = `%${query}%`;
+		const conditions = [
+			eq(customersTable.isActive, true),
+			or(
+				ilike(customersTable.name, search),
+				ilike(customersTable.contactPhone, search),
+				ilike(customersTable.address, search),
+				ilike(customersTable.gstin, search)
+			)!
+		];
+		if (storeId) {
+			conditions.push(eq(customersTable.storeId, storeId));
+		}
 		const rows = await this._db
 			.select({
 				id: customersTable.id,
@@ -229,17 +255,7 @@ export class DbCustomerRepository implements CustomerRepository {
 				outstandingBalance: this._balanceSql()
 			})
 			.from(customersTable)
-			.where(
-				and(
-					eq(customersTable.isActive, true),
-					or(
-						ilike(customersTable.name, search),
-						ilike(customersTable.contactPhone, search),
-						ilike(customersTable.address, search),
-						ilike(customersTable.gstin, search)
-					)
-				)
-			);
+			.where(and(...conditions));
 		return rows.map((r: any) => ({
 			...mapToCustomer(r),
 			outstandingBalance: Number(r.outstandingBalance || 0)

@@ -9,12 +9,12 @@ export function createSaleService(
 	internalBatchService?: ReturnType<typeof createBatchService>
 ) {
 	return {
-		async getSales(): Promise<Sale[]> {
-			return repo.getAll();
+		async getSales(limit?: number, offset?: number, storeId?: string): Promise<Sale[]> {
+			return repo.getAll(limit, offset, storeId);
 		},
 
-		async getSale(id: string): Promise<Sale | null> {
-			return repo.getById(id);
+		async getSale(id: string, storeId?: string): Promise<Sale | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createSale(input: CreateSaleInput): Promise<Sale> {
@@ -65,12 +65,12 @@ export function createSaleService(
 			return repo.updatePaymentDetails(id, paidAmount, dueAmount, paymentStatus);
 		},
 
-		async getSalesByCustomer(customerId: string): Promise<Sale[]> {
-			return repo.getByCustomerId(customerId);
+		async getSalesByCustomer(customerId: string, storeId?: string): Promise<Sale[]> {
+			return repo.getByCustomerId(customerId, storeId);
 		},
 
-		async getSalesByDateRange(from: string, to: string): Promise<Sale[]> {
-			return repo.getByDateRange(from, to);
+		async getSalesByDateRange(from: string, to: string, storeId?: string): Promise<Sale[]> {
+			return repo.getByDateRange(from, to, storeId);
 		},
 
 		async getPaginatedSales(opts: {

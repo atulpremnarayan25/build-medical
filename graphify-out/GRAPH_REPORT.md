@@ -1,24 +1,24 @@
 # Graph Report - build-medical  (2026-11-06)
 
 ## Corpus Check
-- 308 files · ~235,853 words
+- 320 files · ~250,039 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 11 file(s) not represented in the graph (top: (none) 6, .example 1, .sarif 1)
+- Unclassified: 12 file(s) not represented in the graph (top: (none) 6, .example 2, .sarif 1)
 
 ## Summary
-- 1377 nodes · 3207 edges · 92 communities (64 shown, 28 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.9)
+- 1409 nodes · 3372 edges · 92 communities (65 shown, 27 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 54 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `50afad1d`
+- Built from commit: `3848c5f2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - types/index.ts
 - billing/engine.ts
-- ref_types_js
+- Purchase
 - errorResponse
 - Task List: Oracle Cloud Free Tier Deployment for MedStock ERP
 - Batch
@@ -90,43 +90,44 @@
 - 8. UI/UX Ergonomics & "The Clinical Console" Design System
 - 1. Executive Summary & High-Level Purpose
 - 4. Technology Stack & Architectural Guardrails
-- api/sales/+server.ts
+- services/index.ts
 - schema.ts
 - common/index.ts
-- seed.ts
+- khataLedger.spec.ts
 - gstin.ts
 - start-store-server.sh
 - customers/[id]/+page.svelte
 - rum.ts
 - logout/+page.server.ts
-- pull/+server.ts
+- barcodeScanner.ts
 - overrides
 - vite.config.ts
 - drizzle-kit
+- dealScheme.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `errorResponse()` - 86 edges
-2. `jsonResponse()` - 74 edges
-3. `drizzle-orm` - 50 edges
-4. `db` - 48 edges
-5. `logSyncOutbox()` - 37 edges
-6. `@sveltejs/kit` - 36 edges
-7. `Sale` - 29 edges
-8. `Purchase` - 26 edges
-9. `Batch` - 24 edges
-10. `vitest` - 22 edges
+1. `errorResponse()` - 92 edges
+2. `jsonResponse()` - 80 edges
+3. `drizzle-orm` - 61 edges
+4. `db` - 58 edges
+5. `@sveltejs/kit` - 40 edges
+6. `logSyncOutbox()` - 38 edges
+7. `storesTable` - 30 edges
+8. `productsTable` - 29 edges
+9. `Sale` - 29 edges
+10. `vitest` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Phase 2: Backend Repositories & API Tenant Hardening` --references--> `loadContext()`  [INFERRED]
+  tasks/multi-tenant-plan.md → src/lib/server/billing/engine.ts
 - `2.3 Indian GST Tax Architecture (HSN, CGST, SGST, IGST)` --references--> `roundToRupee()`  [INFERRED]
   explain.md → src/lib/utils/money.ts
 - `Rules Enforced by `allocateFefo`:` --references--> `allocateFefo()`  [INFERRED]
   explain.md → src/lib/server/billing/fefo.ts
+- `Phase 3: Sync Engine Store-Scoping (Store PC ↔ Cloud)` --references--> `logSyncOutbox()`  [INFERRED]
+  tasks/multi-tenant-plan.md → src/lib/server/db/sync/outbox.ts
 - `5.2 Client Services vs. Server Services Disambiguation` --references--> `DbProductRepository`  [INFERRED]
   explain.md → src/lib/server/repositories/productRepository.ts
-- `5.2 Client Services vs. Server Services Disambiguation` --references--> `DbSaleRepository`  [INFERRED]
-  explain.md → src/lib/server/repositories/saleRepository.ts
-- `MedERP Working Name` --semantically_similar_to--> `MedStock ERP Project`  [INFERRED] [semantically similar]
-  build-med-plans/00-README-Index.md → AGENTS.md
 
 ## Import Cycles
 - None detected.
@@ -137,35 +138,35 @@
 - **FEFO Billing and Stock Management System** — agents_fefo, build_med_plans_06_batches_table, build_med_plans_06_batch_stock_events_table, build_med_plans_07_sales_quote_endpoint, build_med_plans_04_retail_sale_flow [INFERRED 0.85]
 - **Store Server Sync Architecture** — build_med_plans_03_store_server_model, build_med_plans_03_outbox_sync, build_med_plans_03_delta_stock_reconciliation, build_med_plans_06_sync_outbox_table, build_med_plans_07_sync_api [INFERRED 0.85]
 
-## Communities (92 total, 28 thin omitted)
+## Communities (92 total, 27 thin omitted)
 
 ### Community 0 - "types/index.ts"
-Cohesion: 0.05
-Nodes (48): PurchaseRepository, DbPurchaseRepository, mapPurchaseRow(), batchService, inventoryService, customerService, apiFetch(), FetchOptions (+40 more)
+Cohesion: 0.12
+Nodes (25): AppState, BusinessInfo, SyncStatus, Theme, PaymentType, CreatePurchaseItemInput, PurchaseItem, PurchaseStatus (+17 more)
 
 ### Community 1 - "billing/engine.ts"
-Cohesion: 0.06
-Nodes (59): 7.1 Sub-Second POS Sale Finalization (`finalizeSale`), 7.2 Pure FEFO Allocation Algorithm (`allocateFefo`), 7.3 Exact Financial Math & Rounding Engine (`money.ts` & `gst.ts`), 7.4 Append-Only Stock Movements (`batch_stock_events`), 7.5 Sales & Purchase Returns (`returns.ts`), 7.6 Dual-Party Khata Ledger Balancing, 7. Core Workflows & Algorithmic Engines, Detailed Transaction Steps: (+51 more)
+Cohesion: 0.07
+Nodes (52): 7.1 Sub-Second POS Sale Finalization (`finalizeSale`), 7.2 Pure FEFO Allocation Algorithm (`allocateFefo`), 7.3 Exact Financial Math & Rounding Engine (`money.ts` & `gst.ts`), 7.4 Append-Only Stock Movements (`batch_stock_events`), 7.5 Sales & Purchase Returns (`returns.ts`), 7.6 Dual-Party Khata Ledger Balancing, 7. Core Workflows & Algorithmic Engines, Detailed Transaction Steps: (+44 more)
 
-### Community 2 - "ref_types_js"
-Cohesion: 0.08
-Nodes (23): ref_app, ref_crypto, ref_types_js, handle(), createSession(), hashPassword(), invalidateUserSessions(), validateSession() (+15 more)
+### Community 2 - "Purchase"
+Cohesion: 0.15
+Nodes (7): PurchaseRepository, DbPurchaseRepository, mapPurchaseRow(), createPurchaseService(), CreatePurchaseInput, Purchase, PaymentStatus
 
 ### Community 3 - "errorResponse"
-Cohesion: 0.07
-Nodes (64): @sveltejs/kit, ref_types, errorResponse(), jsonResponse(), batchRepo, customerRepo, customerService, inventoryService (+56 more)
+Cohesion: 0.05
+Nodes (83): ref_types, ref_types_js, errorResponse(), jsonResponse(), EngineLineInput, SaleInput, batchRepo, customerRepo (+75 more)
 
 ### Community 4 - "Task List: Oracle Cloud Free Tier Deployment for MedStock ERP"
 Cohesion: 0.06
 Nodes (30): Checkpoint: Cloud Infrastructure & Connectivity Ready, Checkpoint: Codebase Build Ready, Checkpoint: Container Orchestration Ready, Checkpoint: Host Environment Ready, Checkpoint: Production Complete & Resilient, Checkpoint: System Live & Functioning, Phase 1: Codebase Preparation for Node/Linux Production Build, Phase 2: Production Containerization & Orchestration Assets (+22 more)
 
 ### Community 5 - "Batch"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (8): BatchRepository, mapToBatch(), computeBatchStatus(), DbBatchRepository, createBatchService(), Batch, BatchStatus, CreateBatchInput
 
 ### Community 6 - "routes/sales/+page.svelte"
 Cohesion: 0.07
-Nodes (23): filteredCustomers, paginatedCustomers, totalOutstanding, totalPages, filteredProducts, h1Products, paginatedProducts, totalPages (+15 more)
+Nodes (24): filteredCustomers, paginatedCustomers, totalOutstanding, totalPages, filteredProducts, h1Products, paginatedProducts, totalPages (+16 more)
 
 ### Community 7 - "devDependencies"
 Cohesion: 0.06
@@ -173,7 +174,7 @@ Nodes (31): devDependencies, drizzle-kit, eslint, eslint-config-prettier, @eslin
 
 ### Community 8 - "purchases/new/+page.svelte"
 Cohesion: 0.09
-Nodes (21): addToast(), generateId(), removeToast(), handleSave(), sendWhatsAppStatement(), cyclePaymentType(), discountTotal, discountTotalPaise (+13 more)
+Nodes (20): addToast(), generateId(), removeToast(), sendWhatsAppStatement(), cyclePaymentType(), discountTotal, discountTotalPaise, focusSupplier() (+12 more)
 
 ### Community 9 - "Sale"
 Cohesion: 0.08
@@ -189,14 +190,14 @@ Nodes (22): 1. Executive Diagnosis: Why the Current Build is Not Commercial-Grad
 
 ### Community 13 - "package.json"
 Cohesion: 0.08
-Nodes (23): name, private, type, version, @lucide/svelte, @playwright/test, postgres, prettier (+15 more)
+Nodes (24): name, private, type, version, bcryptjs, @lucide/svelte, @playwright/test, postgres (+16 more)
 
 ### Community 14 - "suppliers/[id]/+page.svelte"
-Cohesion: 0.16
-Nodes (6): exportLedgerCsv(), getVoucherLabel(), handleSave(), now, sendWhatsAppStatement(), totalDebit
+Cohesion: 0.12
+Nodes (9): formatDate(), exportCSV(), exportToCSV(), exportLedgerCsv(), getVoucherLabel(), handleSave(), now, sendWhatsAppStatement() (+1 more)
 
 ### Community 15 - "svelte"
-Cohesion: 0.11
+Cohesion: 0.09
 Nodes (7): src_lib_assets_favicon, badge(), children(), handleKeydown(), ./$types, ./$types, svelte
 
 ### Community 16 - "Customer"
@@ -209,15 +210,15 @@ Nodes (40): 1. Broken Function Level Authorization in `/api/sync/push` (vuln-000
 
 ### Community 18 - "backup/engine.ts"
 Cohesion: 0.07
-Nodes (32): better-sqlite3, ref_child_process, dotenv, ref_fs, ref_path, ref_src_lib_mock_data_customers_js, ref_src_lib_mock_data_purchases_js, ref_src_lib_mock_data_sales_js (+24 more)
+Nodes (29): better-sqlite3, ref_child_process, dotenv, ref_fs, ref_path, ref_src_lib_mock_data_customers_js, ref_src_lib_mock_data_purchases_js, ref_src_lib_mock_data_sales_js (+21 more)
 
 ### Community 19 - "MedStock ERP — Oracle Cloud Infrastructure (OCI) Deployment Guide"
 Cohesion: 0.10
 Nodes (19): 1. OCI Cloud Console Setup, 2. DNS Configuration, 3. Server Initialization & Hardening (SSH into VM), 4. Deploying MedStock ERP, 5. First-Time Registration & Verification, 6. Automated Maintenance & Backups, MedStock ERP — Oracle Cloud Infrastructure (OCI) Deployment Guide, Step 1.1: Create an Always Free Compute Instance (+11 more)
 
 ### Community 20 - "logSyncOutbox"
-Cohesion: 0.19
-Nodes (7): SupplierRepository, mapToSupplier(), logSyncOutbox(), DbSupplierRepository, createSupplierService(), CreateSupplierInput, Supplier
+Cohesion: 0.09
+Nodes (20): SupplierRepository, mapToSupplier(), logSyncOutbox(), DbSupplierRepository, CreateSupplierInput, Supplier, Architecture Decisions, Checkpoint 1: Schema Integrity Verified (+12 more)
 
 ### Community 21 - "Broken Function Level Authorization in /api/sync/pull Exposes Sync Outbox Records"
 Cohesion: 0.15
@@ -264,8 +265,8 @@ Cohesion: 0.22
 Nodes (8): Assumptions, Contextual CVSS, CVE-2026-92708 in devalue 5.9.1 (Process Memory Disclosure), Description, Evidence, Impact, Remediation, Technical Analysis
 
 ### Community 33 - "paymentService.ts"
-Cohesion: 0.10
-Nodes (11): LedgerRepository, PaymentRepository, DbLedgerRepository, DbPaymentRepository, createLedgerService(), createPaymentService(), CreateLedgerEntryInput, LedgerEntry (+3 more)
+Cohesion: 0.18
+Nodes (6): PaymentRepository, DbPaymentRepository, createPaymentService(), createSupplierService(), CreatePaymentInput, Payment
 
 ### Community 34 - "Implementation Plan"
 Cohesion: 0.22
@@ -316,8 +317,8 @@ Cohesion: 0.50
 Nodes (4): Retail Sale Flow, Billing / New Sale Screen, Dashboard Screen, UI/UX Specification
 
 ### Community 47 - "pairing.ts"
-Cohesion: 0.27
-Nodes (8): ref_os, qrcode, sessionsTable, classifyInterface(), getNetworkTopology(), NetworkInterfaceInfo, NetworkTopology, load()
+Cohesion: 0.31
+Nodes (7): ref_os, qrcode, classifyInterface(), getNetworkTopology(), NetworkInterfaceInfo, NetworkTopology, load()
 
 ### Community 48 - "Sub-Second Speed Principle"
 Cohesion: 0.67
@@ -332,7 +333,7 @@ Cohesion: 0.40
 Nodes (4): Building, Creating a project, Developing, sv
 
 ### Community 55 - "toastStore.svelte.ts"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (4): Toast, toasts, ToastType, DrugSchedule
 
 ### Community 74 - "5. Codebase Layering & Strict Separation of Concerns"
@@ -351,29 +352,29 @@ Nodes (3): 1. Executive Summary & High-Level Purpose, What it does:, Why generic
 Cohesion: 0.67
 Nodes (3): 4.1 Core Technologies, 4.2 Prohibited Technologies & Anti-Patterns, 4. Technology Stack & Architectural Guardrails
 
-### Community 78 - "api/sales/+server.ts"
-Cohesion: 0.31
-Nodes (8): EngineLineInput, SaleInput, POST(), todayIso(), finalizeLegacy(), isLegacyPayload(), POST(), todayIso()
+### Community 78 - "services/index.ts"
+Cohesion: 0.17
+Nodes (16): batchService, inventoryService, customerService, apiFetch(), FetchOptions, inFlightRequests, ledgerService, paymentService (+8 more)
 
 ### Community 79 - "schema.ts"
-Cohesion: 0.08
-Nodes (52): drizzle-orm, uuid, AuditLogParams, logAudit(), processReturn(), client, db, AuditLogEntry (+44 more)
+Cohesion: 0.05
+Nodes (82): ref_app, ref_crypto, drizzle-orm, ref_env, @sveltejs/kit, uuid, vitest, isoDate() (+74 more)
 
 ### Community 80 - "common/index.ts"
 Cohesion: 0.13
 Nodes (5): filteredBatches, paginatedBatches, totalMrpValuation, totalPages, totalStockValuation
 
-### Community 81 - "seed.ts"
-Cohesion: 0.28
-Nodes (8): bcryptjs, isoDate(), masterPasswordHash, money(), PRODUCTS, ProductSeed, seedDb(), invoiceSequencesTable
+### Community 81 - "khataLedger.spec.ts"
+Cohesion: 0.18
+Nodes (6): LedgerRepository, DbLedgerRepository, createLedgerService(), CreateLedgerEntryInput, LedgerEntry, LedgerEntryType
 
 ### Community 82 - "gstin.ts"
 Cohesion: 0.48
 Nodes (5): checkLicenseExpiry(), extractPanFromGstin(), extractStateCode(), getStateNameByCode(), GST_STATE_MAP
 
 ### Community 84 - "customers/[id]/+page.svelte"
-Cohesion: 0.14
-Nodes (7): formatDate(), exportLedgerCsv(), getVoucherLabel(), now, totalCredit, exportCSV(), exportToCSV()
+Cohesion: 0.16
+Nodes (5): exportLedgerCsv(), getVoucherLabel(), handleSave(), now, totalCredit
 
 ### Community 85 - "rum.ts"
 Cohesion: 0.27
@@ -383,9 +384,9 @@ Nodes (5): MetricRating, PerformanceMetrics, rateMetric(), rum, RumTracker
 Cohesion: 0.60
 Nodes (4): invalidateSession(), actions, clearSession(), load()
 
-### Community 87 - "pull/+server.ts"
-Cohesion: 0.50
-Nodes (3): ref_env, syncOutboxTable, GET()
+### Community 87 - "barcodeScanner.ts"
+Cohesion: 0.47
+Nodes (3): BarcodeScannerKeyEvent, BarcodeScannerOptions, createBarcodeScannerHandler()
 
 ### Community 88 - "overrides"
 Cohesion: 0.67
@@ -395,25 +396,29 @@ Nodes (3): overrides, cookie, devalue
 Cohesion: 0.50
 Nodes (3): @reticlehq/vite-plugin, @sveltejs/adapter-node, @tailwindcss/vite
 
+### Community 91 - "dealScheme.ts"
+Cohesion: 0.70
+Nodes (3): calculateDeal(), DealCalculation, parseDealString()
+
 ## Knowledge Gaps
-- **440 isolated node(s):** `gitignorePath`, `name`, `private`, `version`, `type` (+435 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 584 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **450 isolated node(s):** `gitignorePath`, `name`, `private`, `version`, `type` (+445 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 598 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **27 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `drizzle-orm` connect `schema.ts` to `billing/engine.ts`, `ref_types_js`, `paymentService.ts`, `errorResponse`, `package.json`, `pairing.ts`, `seed.ts`, `backup/engine.ts`, `pull/+server.ts`?**
+- **Why does `drizzle-orm` connect `schema.ts` to `billing/engine.ts`, `errorResponse`, `package.json`, `pairing.ts`, `backup/engine.ts`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Why does `logSyncOutbox()` connect `logSyncOutbox` to `billing/engine.ts`, `paymentService.ts`, `Purchase`, `errorResponse`, `Batch`, `Sale`, `Product`, `schema.ts`, `Customer`?**
   _High betweenness centrality (0.067) - this node is a cross-community bridge._
-- **Why does `SyncOutboxEntry` connect `Broken Function Level Authorization in /api/sync/push Allows Arbitrary Database Manipulation` to `schema.ts`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
-- **Why does `devDependencies` connect `devDependencies` to `package.json`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `vitest` connect `schema.ts` to `billing/engine.ts`, `paymentService.ts`, `errorResponse`, `Purchase`, `Batch`, `Sale`, `package.json`, `khataLedger.spec.ts`, `gstin.ts`, `rum.ts`, `barcodeScanner.ts`, `vite.config.ts`, `dealScheme.ts`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **What connects `gitignorePath`, `name`, `private` to the rest of the system?**
-  _440 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _450 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `types/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0546984572230014 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11586452762923351 - nodes in this community are weakly interconnected._
 - **Should `billing/engine.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.055855855855855854 - nodes in this community are weakly interconnected._
-- **Should `ref_types_js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07665505226480836 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07033315705975675 - nodes in this community are weakly interconnected._
+- **Should `errorResponse` be split into smaller, more focused modules?**
+  _Cohesion score 0.05264516129032258 - nodes in this community are weakly interconnected._

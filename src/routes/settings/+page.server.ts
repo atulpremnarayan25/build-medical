@@ -50,6 +50,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 		store: store || {
 			id: '',
 			name: '',
+			slug: '',
+			description: '',
+			logoUrl: '',
+			bannerUrl: '',
 			address: '',
 			phone: '',
 			email: '',
