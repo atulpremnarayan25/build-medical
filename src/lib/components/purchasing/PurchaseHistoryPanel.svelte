@@ -43,12 +43,12 @@
 </script>
 
 {#if productId}
-	<div class="bg-surface-secondary/30 border-t border-border p-2.5 text-xs">
+	<div class="border-t border-border bg-surface-secondary/30 p-2.5 text-xs">
 		<!-- Inspector Header matching PKS Image 1 -->
 		<div class="mb-2 flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<span
-					class="bg-accent-light text-accent rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+					class="rounded bg-accent-light px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent"
 				>
 					{history[0]?.hsnCode ? `HSN: ${history[0].hsnCode}` : 'ITEM'}
 				</span>
@@ -122,7 +122,7 @@
 									{rec.supplierCity ? `(${rec.supplierCity})` : ''}
 								</td>
 								<td class="px-2 py-1 text-right text-text-secondary">{rec.quantity}</td>
-								<td class="text-accent px-2 py-1 text-right font-bold"
+								<td class="px-2 py-1 text-right font-bold text-accent"
 									>₹{Number(rec.purchaseRate).toFixed(2)}</td
 								>
 								<td class="px-2 py-1 text-right text-text-secondary"

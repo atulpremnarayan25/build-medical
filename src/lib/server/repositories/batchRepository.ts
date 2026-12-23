@@ -80,7 +80,9 @@ export class DbBatchRepository implements BatchRepository {
 		const conditions = [eq(batchesTable.id, id), eq(batchesTable.isDeleted, false)];
 		if (storeId) conditions.push(eq(productsTable.storeId, storeId));
 
-		const rows = await this._baseSelect().where(and(...conditions)).limit(1);
+		const rows = await this._baseSelect()
+			.where(and(...conditions))
+			.limit(1);
 
 		if (rows.length === 0) return null;
 		const r = rows[0];
@@ -155,11 +157,7 @@ export class DbBatchRepository implements BatchRepository {
 		return this.getById(id, product.storeId) as Promise<Batch>;
 	}
 
-	async update(
-		id: string,
-		input: Partial<CreateBatchInput>,
-		storeId?: string
-	): Promise<Batch> {
+	async update(id: string, input: Partial<CreateBatchInput>, storeId?: string): Promise<Batch> {
 		const existing = await this.getById(id, storeId);
 		if (!existing) {
 			throw new Error('Batch not found or does not belong to this store');
@@ -278,7 +276,9 @@ export class DbBatchRepository implements BatchRepository {
 
 	async getLowStock(threshold: number, storeId?: string): Promise<Batch[]> {
 		const safeThreshold =
-			Number.isFinite(threshold) && threshold >= 0 ? Math.min(Math.floor(threshold), 1_000_000) : 10;
+			Number.isFinite(threshold) && threshold >= 0
+				? Math.min(Math.floor(threshold), 1_000_000)
+				: 10;
 		const conditions = [
 			eq(batchesTable.isDeleted, false),
 			lte(batchesTable.quantityRemaining, String(safeThreshold)),

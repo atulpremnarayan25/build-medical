@@ -76,7 +76,8 @@
 
 	$effect(() => {
 		if (!open) return;
-		previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		previouslyFocused =
+			document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		const prevCount = Number(document.body.dataset.modalCount || '0');
 		document.body.dataset.modalCount = String(prevCount + 1);
 		document.body.style.overflow = 'hidden';
@@ -107,7 +108,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 {#if open}
-	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs transition-all duration-150"
 		role="dialog"

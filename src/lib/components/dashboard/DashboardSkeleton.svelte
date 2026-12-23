@@ -4,7 +4,7 @@
 	import TableSkeleton from '$lib/components/common/TableSkeleton.svelte';
 </script>
 
-<div class="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading dashboard...">
+<div class="animate-pulse space-y-5" aria-busy="true" aria-label="Loading dashboard...">
 	<!-- Header Skeleton -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>

@@ -108,7 +108,11 @@ async function loadContext(
 		if (stores.length === 1) {
 			store = stores[0];
 		} else {
-			throw new BillingError('TENANT_REQUIRED', 'storeId must be provided in multi-tenant environments', 400);
+			throw new BillingError(
+				'TENANT_REQUIRED',
+				'storeId must be provided in multi-tenant environments',
+				400
+			);
 		}
 	}
 	if (!store) throw new BillingError('NO_STORE', 'No store configured', 500);
@@ -324,7 +328,10 @@ function prepareLines(
 			if (batch) batch.quantityRemaining -= alloc.quantityBaseUnits;
 		}
 
-		if (line.rateRupees !== undefined && (!Number.isFinite(line.rateRupees) || line.rateRupees < 0)) {
+		if (
+			line.rateRupees !== undefined &&
+			(!Number.isFinite(line.rateRupees) || line.rateRupees < 0)
+		) {
 			throw new BillingError('INVALID_RATE', 'Rate must be a non-negative finite number');
 		}
 		if (
@@ -440,7 +447,11 @@ export async function quoteSale(
 
 // ---------- Finalize ----------
 
-async function nextInvoiceNumber(tx: Executor, storeId: string, prefix?: string | null): Promise<string> {
+async function nextInvoiceNumber(
+	tx: Executor,
+	storeId: string,
+	prefix?: string | null
+): Promise<string> {
 	// Ensure row exists atomically to avoid unique-constraint race on first bill
 	await tx
 		.insert(invoiceSequencesTable)

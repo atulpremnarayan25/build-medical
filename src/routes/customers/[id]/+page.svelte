@@ -524,10 +524,7 @@
 									</td>
 									<td class="px-3 py-2">
 										{#if entry.type === 'sale'}
-											<a
-												href="/sales/{entry.id}"
-												class="font-medium text-accent hover:underline"
-											>
+											<a href="/sales/{entry.id}" class="font-medium text-accent hover:underline">
 												{entry.particulars}
 											</a>
 										{:else}

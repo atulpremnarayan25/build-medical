@@ -13,7 +13,14 @@
 	} from '$lib/components/common/index.js';
 	import { goto } from '$app/navigation';
 	import { addToast } from '$lib/stores/toastStore.svelte.js';
-	import { Printer, CreditCard, ArrowLeft, Building2, RotateCcw, ShieldAlert } from '@lucide/svelte';
+	import {
+		Printer,
+		CreditCard,
+		ArrowLeft,
+		Building2,
+		RotateCcw,
+		ShieldAlert
+	} from '@lucide/svelte';
 
 	let purchaseId = $derived(page.params.id as string);
 	let purchase = $state<Purchase | null>(null);
@@ -120,9 +127,9 @@
 						Statutory Void Notice — Inward Voucher Cancelled
 					</div>
 					<p class="mt-1 text-xs text-text-secondary print:text-black">
-						This inward purchase voucher #{purchase.invoiceNumber} has been officially cancelled.
-						All received batch inventory quantities have been deducted from active stock, and supplier
-						payables have been reversed in the ledger.
+						This inward purchase voucher #{purchase.invoiceNumber} has been officially cancelled. All
+						received batch inventory quantities have been deducted from active stock, and supplier payables
+						have been reversed in the ledger.
 					</p>
 				</div>
 			</div>

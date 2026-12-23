@@ -49,12 +49,12 @@
 </script>
 
 {#if productId}
-	<div class="bg-surface-secondary/30 border-t border-border p-2 text-xs select-none">
+	<div class="border-t border-border bg-surface-secondary/30 p-2 text-xs select-none">
 		<!-- Inspector Header matching PKS Image 2 -->
 		<div class="mb-1.5 flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<span
-					class="bg-accent-light text-accent rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+					class="rounded bg-accent-light px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent"
 				>
 					SALE HISTORY
 				</span>
@@ -129,7 +129,7 @@
 								<td class="px-2 py-1 text-text-secondary">{rec.batchNo || '-'}</td>
 								<td class="px-2 py-1 text-right text-text-secondary">{rec.quantity}</td>
 								<td class="px-2 py-1 text-center text-text-muted">{rec.schemeApplied || '-'}</td>
-								<td class="text-accent px-2 py-1 text-right font-bold"
+								<td class="px-2 py-1 text-right font-bold text-accent"
 									>₹{Number(rec.rate).toFixed(2)}</td
 								>
 								<td class="px-2 py-1 text-right text-text-secondary"

@@ -20,7 +20,13 @@ export class DbProductRepository implements ProductRepository {
 		search?: string;
 		category?: string;
 		storeId?: string;
-	}): Promise<{ items: Product[]; total: number; page: number; limit: number; totalPages: number }> {
+	}): Promise<{
+		items: Product[];
+		total: number;
+		page: number;
+		limit: number;
+		totalPages: number;
+	}> {
 		const page = Math.max(1, opts.page || 1);
 		const limit = Math.max(1, Math.min(100, opts.limit || 50));
 		const offset = (page - 1) * limit;
@@ -29,7 +35,7 @@ export class DbProductRepository implements ProductRepository {
 		if (opts.storeId) {
 			conditions.push(eq(productsTable.storeId, opts.storeId));
 		}
-		if (opts.category && opts.category !== "all") {
+		if (opts.category && opts.category !== 'all') {
 			conditions.push(eq(productsTable.category, opts.category));
 		}
 		if (opts.search) {
@@ -239,10 +245,7 @@ export class DbProductRepository implements ProductRepository {
 	}
 
 	async getByBarcode(barcode: string, storeId?: string): Promise<Product | null> {
-		const conditions = [
-			eq(productsTable.isActive, true),
-			eq(productsTable.barcode, barcode)
-		];
+		const conditions = [eq(productsTable.isActive, true), eq(productsTable.barcode, barcode)];
 		if (storeId) {
 			conditions.push(eq(productsTable.storeId, storeId));
 		}

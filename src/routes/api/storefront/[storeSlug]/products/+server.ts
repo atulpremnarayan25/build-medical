@@ -1,6 +1,11 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
-import { storesTable, productsTable, batchesTable, productUnitsTable } from '$lib/server/db/schema.js';
+import {
+	storesTable,
+	productsTable,
+	batchesTable,
+	productUnitsTable
+} from '$lib/server/db/schema.js';
 import { eq, and, sql, ilike, or, gte, inArray } from 'drizzle-orm';
 import { jsonResponse, errorResponse } from '$lib/server/apiUtils.js';
 

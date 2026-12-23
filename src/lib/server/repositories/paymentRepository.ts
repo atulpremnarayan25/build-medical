@@ -65,7 +65,9 @@ export class DbPaymentRepository implements PaymentRepository {
 	}
 
 	async getByPartyId(partyId: string, storeId?: string): Promise<Payment[]> {
-		const conditions = [or(eq(paymentsTable.customerId, partyId), eq(paymentsTable.supplierId, partyId))!];
+		const conditions = [
+			or(eq(paymentsTable.customerId, partyId), eq(paymentsTable.supplierId, partyId))!
+		];
 		if (storeId) {
 			conditions.push(eq(paymentsTable.storeId, storeId));
 		}
@@ -135,7 +137,9 @@ export class DbPaymentRepository implements PaymentRepository {
 		const method = (_input.paymentMethod || _input.method || 'cash').toLowerCase();
 		const notes = _input.notes || _input.reference || _input.referenceNumber || null;
 		const relatedSaleId = isCustomer ? _input.relatedSaleId || _input.invoiceId || null : null;
-		const relatedPurchaseId = !isCustomer ? _input.relatedPurchaseId || _input.invoiceId || null : null;
+		const relatedPurchaseId = !isCustomer
+			? _input.relatedPurchaseId || _input.invoiceId || null
+			: null;
 
 		const values = {
 			id,

@@ -1,6 +1,7 @@
 # Implementation Plan: Multi-Tenant Architecture & E-Commerce Storefront Engine
 
 ## Overview
+
 This plan establishes strict multi-tenant isolation across MedStock ERP so multiple independent medical stores (e.g., RK Medical, NP Pharma) can operate securely on the same Oracle Cloud backend. It resolves single-store schema collision vulnerabilities (barcodes, invoice numbers, sequences), eliminates hazardous "first-store" fallback leaks in repositories, enables store-scoped outbox synchronization, unlocks multi-store registration, and provides a unified headless e-commerce storefront API and web portal (`/shop/[storeSlug]`).
 
 ---
@@ -26,6 +27,7 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
 ## Phase-Wise Execution Plan
 
 ### Phase 1: Database Schema & Multi-Tenant Integrity
+
 - [x] **Task 1.1: Add `slug` and store profile fields to `storesTable`**
   - Added `slug: text('slug').notNull().unique()`, `isActive`, `logoUrl`, `bannerUrl`, `description`, `invoicePrefix`.
   - Created migration script `scripts/migrate-multi-tenant.ts` and automated schema test `multiTenantSchema.test.ts`.
@@ -38,11 +40,13 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
   - Added `storeId: uuid('store_id').notNull().references(() => storesTable.id)` to `syncOutboxTable` with index on `(storeId, targetNode, sentAt)`.
 
 ### Checkpoint 1: Schema Integrity Verified
+
 - [x] `multiTenantSchema.test.ts` passed verifying composite uniqueness and zero cross-store collisions.
 
 ---
 
 ### Phase 2: Backend Repositories & API Tenant Hardening
+
 - [x] **Task 2.1: Audit & Harden `productRepository.ts`**
   - Enforced `storeId` across `getAll()`, `getById()`, and `search()`.
   - Removed first-store fallback in `create()`; throws `TENANT_REQUIRED`.
@@ -58,11 +62,13 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
   - Updated `/api/products`, `/api/customers`, `/api/suppliers`, `/api/sales`, `/api/purchases`, `/api/payments`, and all 8 `/api/reports/*` to filter strictly by `locals.user.storeId`.
 
 ### Checkpoint 2: Multi-Tenant Data Isolation Verified
+
 - [x] `multiTenantRepositories.test.ts` passed verifying complete data isolation between Store A and Store B.
 
 ---
 
 ### Phase 3: Sync Engine Store-Scoping (Store PC ↔ Cloud)
+
 - [x] **Task 3.1: Update `logSyncOutbox` to record `storeId`**
   - Originating `storeId` recorded on every outbox event.
 - [x] **Task 3.2: Isolate `/api/sync/pull`**
@@ -71,11 +77,13 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
   - Added guards rejecting payloads attempting cross-tenant storeId spoofing, preventing cross-tenant LWW overwrites, and protecting `batch_stock_events` against foreign store batch tampering.
 
 ### Checkpoint 3: Sync Partitioning Verified
+
 - [x] `multiTenantSync.test.ts` passed verifying Store RK cannot pull NP events and cannot push cross-tenant mutations.
 
 ---
 
 ### Phase 4: Multi-Store Onboarding & Settings UI
+
 - [x] **Task 4.1: Multi-Store Registration Portal (`/register`)**
   - Removed single-store lock.
   - Added Pharmacy Name, Store Slug, Owner Name, Username, and Password fields with live preview.
@@ -85,11 +93,13 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
   - Added slug conflict checks in `POST /api/settings`.
 
 ### Checkpoint 4: Self-Serve Store Onboarding Functional
+
 - [x] `multiTenantOnboarding.test.ts` passed verifying independent registration of Store RK and Store NP without conflict.
 
 ---
 
 ### Phase 5: E-Commerce Storefront Engine (RK & NP Online Stores)
+
 - [x] **Task 5.1: Public Storefront API (`/api/storefront/[storeSlug]/*`)**
   - `GET /api/storefront/[storeSlug]/info` — store profile and contact.
   - `GET /api/storefront/[storeSlug]/products` — catalog of in-stock items with pricing, category filter, and search.
@@ -103,4 +113,5 @@ This plan establishes strict multi-tenant isolation across MedStock ERP so multi
   - Quick filter for `online_pending` orders with direct invoice printing.
 
 ### Checkpoint 5: End-to-End Online-to-Offline Retail Loop
+
 - [x] `multiTenantStorefront.test.ts` passed verifying catalog isolation, order placement, stock deduction, and cross-store order rejection.

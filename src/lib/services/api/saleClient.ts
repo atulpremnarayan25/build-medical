@@ -1,4 +1,10 @@
-import type { Sale, SaleQuote, QuoteEngineLine, CreateSaleApiInput, PaginatedResponse } from '$lib/types/index.js';
+import type {
+	Sale,
+	SaleQuote,
+	QuoteEngineLine,
+	CreateSaleApiInput,
+	PaginatedResponse
+} from '$lib/types/index.js';
 import { unwrap } from './unwrap.js';
 import { apiFetch } from './httpClient.js';
 

@@ -1,7 +1,17 @@
 <script lang="ts">
 	import type { Customer, Sale, SaleItem } from '$lib/types/index.js';
 	import { saleService } from '$lib/services/index.js';
-	import { X, Clock, Pill, Repeat, Plus, AlertCircle, Calendar, User, FileText } from '@lucide/svelte';
+	import {
+		X,
+		Clock,
+		Pill,
+		Repeat,
+		Plus,
+		AlertCircle,
+		Calendar,
+		User,
+		FileText
+	} from '@lucide/svelte';
 
 	let {
 		open = $bindable(false),
@@ -63,9 +73,7 @@
 			<!-- Modal Header -->
 			<div class="flex items-center justify-between border-b border-border px-5 py-3.5">
 				<div class="flex items-center gap-2.5">
-					<div
-						class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent"
-					>
+					<div class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
 						<Clock size={18} />
 					</div>
 					<div>
@@ -73,7 +81,9 @@
 							Patient Prescription History & Re-order
 						</h2>
 						<p class="text-xs text-text-muted">
-							{customer ? `${customer.name} (${customer.phone || 'No phone'})` : 'No customer selected'}
+							{customer
+								? `${customer.name} (${customer.phone || 'No phone'})`
+								: 'No customer selected'}
 						</p>
 					</div>
 				</div>
@@ -88,12 +98,12 @@
 			</div>
 
 			<!-- Modal Body -->
-			<div class="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">
+			<div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
 				{#if !customer}
 					<div class="py-12 text-center text-text-muted">
 						<User size={36} class="mx-auto mb-2 opacity-30" />
 						<p class="text-sm font-semibold">Select a customer first</p>
-						<p class="text-xs text-text-muted mt-1">
+						<p class="mt-1 text-xs text-text-muted">
 							Please select an existing registered customer to view past prescriptions.
 						</p>
 					</div>
@@ -115,7 +125,7 @@
 					<div class="py-12 text-center text-text-muted">
 						<FileText size={36} class="mx-auto mb-2 opacity-30" />
 						<p class="text-sm font-semibold">No prior prescription history found</p>
-						<p class="text-xs text-text-muted mt-1">
+						<p class="mt-1 text-xs text-text-muted">
 							This customer has no completed past invoices recorded in the system.
 						</p>
 					</div>
@@ -125,17 +135,27 @@
 							class="rounded-xl border border-border bg-surface-secondary/40 p-3.5 transition-colors hover:border-accent/40"
 						>
 							<!-- Invoice Summary Header -->
-							<div class="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+							<div
+								class="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2"
+							>
 								<div class="flex items-center gap-2">
-									<span class="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold text-accent">
+									<span
+										class="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold text-accent"
+									>
 										{sale.invoiceNumber}
 									</span>
 									<span class="flex items-center gap-1 text-xs text-text-muted">
 										<Calendar size={12} />
-										<span>{new Date(sale.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+										<span
+											>{new Date(sale.createdAt).toLocaleDateString('en-IN', {
+												dateStyle: 'medium'
+											})}</span
+										>
 									</span>
 									{#if (sale as any).prescriberName}
-										<span class="rounded bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+										<span
+											class="rounded bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary"
+										>
 											Dr. {(sale as any).prescriberName}
 										</span>
 									{/if}
@@ -150,7 +170,7 @@
 											onRepeatAll(sale.items);
 											open = false;
 										}}
-										class="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-accent-hover transition-transform active:scale-95"
+										class="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-white shadow-2xs transition-transform hover:bg-accent-hover active:scale-95"
 									>
 										<Repeat size={12} />
 										<span>Repeat Bill ({sale.items.length})</span>
@@ -163,20 +183,22 @@
 								{#each sale.items as item}
 									<div class="flex items-center justify-between py-1.5 text-xs">
 										<div class="flex items-center gap-2">
-											<Pill size={13} class="text-text-muted shrink-0" />
+											<Pill size={13} class="shrink-0 text-text-muted" />
 											<span class="font-semibold text-text-primary">{item.productName}</span>
 											<span class="font-mono text-[11px] text-text-muted">
 												Qty: <strong>{item.quantity}</strong>
 											</span>
 											{#if item.batchNumber}
-												<span class="rounded border border-border bg-surface px-1 font-mono text-[10px] text-text-muted">
+												<span
+													class="rounded border border-border bg-surface px-1 font-mono text-[10px] text-text-muted"
+												>
 													Batch {item.batchNumber}
 												</span>
 											{/if}
 										</div>
 										<div class="flex items-center gap-2">
 											<span class="font-mono text-xs text-text-secondary tabular-nums">
-												₹{(item.totalAmount ?? (item.quantity * item.rate)).toFixed(2)}
+												₹{(item.totalAmount ?? item.quantity * item.rate).toFixed(2)}
 											</span>
 											<button
 												type="button"
@@ -199,8 +221,15 @@
 			</div>
 
 			<!-- Modal Footer -->
-			<div class="flex items-center justify-between border-t border-border bg-surface-secondary/40 px-5 py-2.5 text-xs text-text-muted">
-				<span>Press <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px]">Esc</kbd> to close</span>
+			<div
+				class="flex items-center justify-between border-t border-border bg-surface-secondary/40 px-5 py-2.5 text-xs text-text-muted"
+			>
+				<span
+					>Press <kbd
+						class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px]"
+						>Esc</kbd
+					> to close</span
+				>
 				<button
 					type="button"
 					onclick={() => (open = false)}

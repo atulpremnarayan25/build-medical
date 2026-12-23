@@ -49,9 +49,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Centralized RBAC: restrict administrative operations to owner_admin
 	if (event.locals.user && event.locals.user.role !== 'owner_admin') {
 		const pathname =
-			event.url.pathname.length > 1
-				? event.url.pathname.replace(/\/+$/, '')
-				: event.url.pathname;
+			event.url.pathname.length > 1 ? event.url.pathname.replace(/\/+$/, '') : event.url.pathname;
 		const method = event.request.method;
 		const isWrite = method === 'POST' || method === 'PATCH' || method === 'PUT';
 		const isAdminOnly =

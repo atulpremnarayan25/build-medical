@@ -269,7 +269,8 @@
 
 	// Inline batch selection callback from ProductSearch.svelte
 	function handleInlineBatchSelect(product: Product, batch: Batch, preferredQty?: number) {
-		const initialQty = preferredQty && preferredQty > 0 ? Math.min(preferredQty, batch.quantity) : 1;
+		const initialQty =
+			preferredQty && preferredQty > 0 ? Math.min(preferredQty, batch.quantity) : 1;
 		const newItem = {
 			uiKey: nextUiKey++,
 			productId: product.id,
@@ -415,7 +416,9 @@
 			);
 			const authSubtotal = Number(invoice.subtotalRupees ?? invoice.subtotal ?? subtotal);
 			const authDiscount = Number(invoice.discountRupees ?? invoice.discountTotal ?? discountTotal);
-			const authTaxable = Number(invoice.taxableTotalRupees ?? invoice.taxableTotal ?? taxableTotal);
+			const authTaxable = Number(
+				invoice.taxableTotalRupees ?? invoice.taxableTotal ?? taxableTotal
+			);
 			const authGst = Number(invoice.gstTotalRupees ?? invoice.gstTotal ?? gstTotal);
 			const authRoundOff = Number(invoice.roundOffRupees ?? invoice.roundOff ?? roundOff);
 			const authCgst = Number((authGst / 2).toFixed(2));
@@ -446,15 +449,10 @@
 					Array.isArray(invoice.items) && invoice.items.length > 0
 						? invoice.items.map((it: any) => {
 								const local =
-									cartByKey.get(`${it.productId}:${it.batchId}`) ||
-									cartByProduct.get(it.productId);
+									cartByKey.get(`${it.productId}:${it.batchId}`) || cartByProduct.get(it.productId);
 								const qty = Number(it.quantitySoldUnits ?? it.quantity ?? local?.quantity ?? 0);
-								const rate = Number(
-									it.ratePerSoldUnitRupees ?? it.rate ?? local?.rate ?? 0
-								);
-								const lineTotal = Number(
-									it.lineTotalRupees ?? it.totalAmount ?? it.lineTotal ?? 0
-								);
+								const rate = Number(it.ratePerSoldUnitRupees ?? it.rate ?? local?.rate ?? 0);
+								const lineTotal = Number(it.lineTotalRupees ?? it.totalAmount ?? it.lineTotal ?? 0);
 								return {
 									productName: it.productName || local?.productName || 'Product',
 									batchNumber: it.batchNo || it.batchNumber || local?.batchNumber || 'N/A',
@@ -511,11 +509,7 @@
 
 			// Trigger print subsystem if in normal interactive browser mode
 			await tick();
-			if (
-				typeof window !== 'undefined' &&
-				!navigator.webdriver &&
-				!(window as any).__RETICLE__
-			) {
+			if (typeof window !== 'undefined' && !navigator.webdriver && !(window as any).__RETICLE__) {
 				setTimeout(() => {
 					try {
 						window.print();
@@ -642,7 +636,10 @@
 			if (existingBarcodeIdx >= 0) {
 				const cur = items[existingBarcodeIdx];
 				if (cur.availableStock !== undefined && cur.quantity + 1 > cur.availableStock) {
-					addToast('warning', `Max available stock (${cur.availableStock}) reached for ${cur.productName}`);
+					addToast(
+						'warning',
+						`Max available stock (${cur.availableStock}) reached for ${cur.productName}`
+					);
 					return;
 				}
 				cur.quantity += 1;
@@ -664,7 +661,10 @@
 			if (existingProdIdx >= 0) {
 				const cur = items[existingProdIdx];
 				if (cur.availableStock !== undefined && cur.quantity + 1 > cur.availableStock) {
-					addToast('warning', `Max available stock (${cur.availableStock}) reached for ${cur.productName}`);
+					addToast(
+						'warning',
+						`Max available stock (${cur.availableStock}) reached for ${cur.productName}`
+					);
 					return;
 				}
 				cur.quantity += 1;
@@ -1124,12 +1124,15 @@
 					class="flex items-center justify-between rounded-xl border-2 border-danger/60 bg-danger-light/40 px-3.5 py-2 text-xs text-danger shadow-2xs"
 				>
 					<div class="flex items-center gap-2">
-						<ShieldAlert size={16} class="shrink-0 text-danger animate-pulse" />
+						<ShieldAlert size={16} class="shrink-0 animate-pulse text-danger" />
 						<span class="font-bold">
-							SCHEDULE H/H1 STATUTORY REGULATION: Bill contains restricted medicines. Patient Name, Prescribing Doctor and Council Reg No are mandatory before finalization.
+							SCHEDULE H/H1 STATUTORY REGULATION: Bill contains restricted medicines. Patient Name,
+							Prescribing Doctor and Council Reg No are mandatory before finalization.
 						</span>
 					</div>
-					<span class="rounded bg-danger px-2 py-0.5 font-mono text-[10px] font-bold text-white uppercase tracking-wider">
+					<span
+						class="rounded bg-danger px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase"
+					>
 						Mandatory Entry
 					</span>
 				</div>
@@ -1531,7 +1534,7 @@
 						<button
 							type="button"
 							onclick={() => setQuickTender(grandTotal)}
-							class="rounded-md border border-accent/40 bg-accent-light/50 px-2 py-1 font-mono text-[11px] font-bold text-accent hover:bg-accent hover:text-white transition-colors"
+							class="rounded-md border border-accent/40 bg-accent-light/50 px-2 py-1 font-mono text-[11px] font-bold text-accent transition-colors hover:bg-accent hover:text-white"
 							title="Tender Exact Amount (Alt+E)"
 						>
 							Exact ₹{Math.round(grandTotal)}

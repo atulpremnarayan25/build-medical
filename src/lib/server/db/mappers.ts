@@ -85,7 +85,10 @@ export const mapToProduct = (dbRow: any) => {
 		gstRate: dbRow.gstRate ? Number(dbRow.gstRate) : 0,
 		baseUnit: dbRow.baseUnit || 'Unit',
 		barcode: dbRow.barcode || '',
-		reorderThreshold: dbRow.reorderThreshold !== null && dbRow.reorderThreshold !== undefined ? Number(dbRow.reorderThreshold) : undefined,
+		reorderThreshold:
+			dbRow.reorderThreshold !== null && dbRow.reorderThreshold !== undefined
+				? Number(dbRow.reorderThreshold)
+				: undefined,
 		mrp: dbRow.mrp ? Number(dbRow.mrp) : 0,
 		sellingRate: dbRow.sellingRate ? Number(dbRow.sellingRate) : 0,
 		purchaseRate: dbRow.purchaseRate ? Number(dbRow.purchaseRate) : 0,

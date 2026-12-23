@@ -127,7 +127,7 @@
 
 <!-- Shortcut Hints Banner -->
 <div
-	class="bg-surface-secondary/50 mb-3 flex items-center justify-between rounded-lg border border-border px-3 py-1.5 text-[11px] text-text-secondary"
+	class="mb-3 flex items-center justify-between rounded-lg border border-border bg-surface-secondary/50 px-3 py-1.5 text-[11px] text-text-secondary"
 >
 	<div class="flex items-center gap-4">
 		<span
@@ -143,7 +143,7 @@
 			> Cancel</span
 		>
 	</div>
-	<div class="text-accent font-mono text-[11px] font-semibold">
+	<div class="font-mono text-[11px] font-semibold text-accent">
 		Credit Terms: {formData.creditDays || 21} Days
 	</div>
 </div>
@@ -173,7 +173,7 @@
 					bind:value={formData.name}
 					required
 					placeholder="e.g. A.K. PHARMA DISTRIBUTORS / CIPLA"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 				{#if errors.name}<p class="mt-1 text-[11px] text-danger">{errors.name}</p>{/if}
 			</div>
@@ -187,7 +187,7 @@
 					type="text"
 					bind:value={formData.code}
 					placeholder="e.g. A K1"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 		</div>
@@ -222,7 +222,7 @@
 					oninput={handleGstinInput}
 					maxlength="15"
 					placeholder="e.g. 09CVXPK3468G1ZT"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 				{#if errors.gstin}<p class="mt-1 text-[11px] text-danger">{errors.gstin}</p>{/if}
 			</div>
@@ -237,7 +237,7 @@
 					bind:value={formData.panNo}
 					readonly
 					placeholder="Auto-extracted"
-					class="bg-surface-secondary w-full rounded-md border border-border px-3 py-1.5 font-mono text-xs font-medium text-text-secondary focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface-secondary px-3 py-1.5 font-mono text-xs font-medium text-text-secondary focus:outline-none"
 				/>
 			</div>
 
@@ -252,7 +252,7 @@
 						(formData.stateCode ? `State Code: ${formData.stateCode}` : '')}
 					readonly
 					placeholder="Auto-mapped"
-					class="bg-surface-secondary w-full rounded-md border border-border px-3 py-1.5 text-xs font-medium text-text-secondary focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface-secondary px-3 py-1.5 text-xs font-medium text-text-secondary focus:outline-none"
 				/>
 			</div>
 
@@ -265,7 +265,7 @@
 					type="text"
 					bind:value={formData.drugLicenseNo1}
 					placeholder="e.g. 20B-7890/UP"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -278,7 +278,7 @@
 					type="text"
 					bind:value={formData.drugLicenseNo2}
 					placeholder="e.g. 21B-4567/UP"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary uppercase placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -290,7 +290,7 @@
 					id="s-expiry"
 					type="date"
 					bind:value={formData.drugLicenseExpiry}
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -303,7 +303,7 @@
 					type="text"
 					bind:value={formData.fssaiLicenseNo}
 					placeholder="14-digit FSSAI"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 		</div>
@@ -324,7 +324,7 @@
 					type="text"
 					bind:value={formData.address}
 					placeholder="Godown / Warehouse / Office address"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -337,7 +337,7 @@
 					type="text"
 					bind:value={formData.city}
 					placeholder="e.g. Kanpur"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -350,7 +350,7 @@
 					type="text"
 					bind:value={formData.pinCode}
 					placeholder="e.g. 208001"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -363,7 +363,7 @@
 					type="tel"
 					bind:value={formData.phone}
 					placeholder="Mobile number"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -376,7 +376,7 @@
 					type="text"
 					bind:value={formData.telephone}
 					placeholder="Office tel"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -389,7 +389,7 @@
 					type="email"
 					bind:value={formData.email}
 					placeholder="orders@supplier.com"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -402,7 +402,7 @@
 					type="text"
 					bind:value={formData.contactPerson}
 					placeholder="Billing desk / rep"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 		</div>
@@ -423,7 +423,7 @@
 					type="number"
 					min="0"
 					bind:value={formData.creditDays}
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary tabular-nums focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary tabular-nums focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -436,7 +436,7 @@
 					type="number"
 					step="0.01"
 					bind:value={formData.openingBalance}
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary tabular-nums focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary tabular-nums focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -449,7 +449,7 @@
 					type="text"
 					bind:value={formData.remarks}
 					placeholder="Preferred transport, booking station, payment bank"
-					class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -458,7 +458,7 @@
 					<input
 						type="checkbox"
 						bind:checked={formData.tdsApplicable}
-						class="text-accent focus:ring-accent h-4 w-4 rounded border-border focus:ring-offset-0"
+						class="h-4 w-4 rounded border-border text-accent focus:ring-accent focus:ring-offset-0"
 					/>
 					<span>TDS Applicable (Income Tax Sec 194Q - Purchase of Goods)</span>
 				</label>
@@ -467,7 +467,7 @@
 					<input
 						type="checkbox"
 						bind:checked={formData.active}
-						class="text-accent focus:ring-accent h-4 w-4 rounded border-border focus:ring-offset-0"
+						class="h-4 w-4 rounded border-border text-accent focus:ring-accent focus:ring-offset-0"
 					/>
 					<span>Active Supplier Account</span>
 				</label>

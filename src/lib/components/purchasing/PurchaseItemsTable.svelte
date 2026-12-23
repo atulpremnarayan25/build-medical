@@ -179,7 +179,7 @@
 				{#each items as item, index (item.uiKey)}
 					{@const financials = computeRowFinancials(item)}
 					<tr
-						class={`hover:bg-surface-hover/50 ${activeRowIndex === index ? 'bg-accent/5 ring-accent/20 ring-1 ring-inset' : ''}`}
+						class={`hover:bg-surface-hover/50 ${activeRowIndex === index ? 'bg-accent/5 ring-1 ring-accent/20 ring-inset' : ''}`}
 					>
 						<td class="px-2 py-2 text-center font-mono text-xs text-text-muted tabular-nums"
 							>{index + 1}</td

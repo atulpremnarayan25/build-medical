@@ -85,7 +85,11 @@ export async function POST({ locals, request }: RequestEvent) {
 		if (body.bannerUrl !== undefined) {
 			const bannerUrl = String(body.bannerUrl).trim();
 			if (!isSafeImageUrl(bannerUrl)) {
-				return errorResponse('BAD_REQUEST', 'bannerUrl must be an http(s) URL or relative path', 400);
+				return errorResponse(
+					'BAD_REQUEST',
+					'bannerUrl must be an http(s) URL or relative path',
+					400
+				);
 			}
 			updateData.bannerUrl = bannerUrl;
 		}
@@ -94,7 +98,11 @@ export async function POST({ locals, request }: RequestEvent) {
 			const candidateSlug = String(body.slug).trim().toLowerCase();
 			const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 			if (!slugRegex.test(candidateSlug) || candidateSlug.length < 2) {
-				return errorResponse('BAD_REQUEST', 'Store slug must contain only lowercase letters, numbers, and hyphens (min 2 chars)', 400);
+				return errorResponse(
+					'BAD_REQUEST',
+					'Store slug must contain only lowercase letters, numbers, and hyphens (min 2 chars)',
+					400
+				);
 			}
 
 			const existingSlug = await db
@@ -104,7 +112,11 @@ export async function POST({ locals, request }: RequestEvent) {
 				.limit(1);
 
 			if (existingSlug.length > 0) {
-				return errorResponse('CONFLICT', `The store slug "${candidateSlug}" is already taken by another store.`, 409);
+				return errorResponse(
+					'CONFLICT',
+					`The store slug "${candidateSlug}" is already taken by another store.`,
+					409
+				);
 			}
 
 			updateData.slug = candidateSlug;

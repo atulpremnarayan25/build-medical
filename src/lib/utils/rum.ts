@@ -58,7 +58,9 @@ export class RumTracker {
 
 		// 2. TTFB (Time to First Byte)
 		if (performance.getEntriesByType) {
-			const navEntries = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+			const navEntries = performance.getEntriesByType(
+				'navigation'
+			) as PerformanceNavigationTiming[];
 			if (navEntries.length > 0) {
 				const navEntry = navEntries[0];
 				this.metrics.ttfb = navEntry.responseStart;
@@ -78,7 +80,9 @@ export class RumTracker {
 			});
 			lcpObserver.observe({ type: 'largest-contentful-paint', buffered: true });
 			this.observers.push(lcpObserver);
-		} catch {}
+		} catch {
+			// PerformanceObserver type unsupported
+		}
 
 		// 4. CLS (Cumulative Layout Shift)
 		try {
@@ -91,7 +95,9 @@ export class RumTracker {
 			});
 			clsObserver.observe({ type: 'layout-shift', buffered: true });
 			this.observers.push(clsObserver);
-		} catch {}
+		} catch {
+			// PerformanceObserver type unsupported
+		}
 
 		// 5. INP (Interaction to Next Paint)
 		try {
@@ -105,7 +111,9 @@ export class RumTracker {
 			});
 			inpObserver.observe({ type: 'event', buffered: true, durationThreshold: 16 } as any);
 			this.observers.push(inpObserver);
-		} catch {}
+		} catch {
+			// PerformanceObserver type unsupported
+		}
 
 		// Report on pagehide / visibilitychange
 		const report = () => {

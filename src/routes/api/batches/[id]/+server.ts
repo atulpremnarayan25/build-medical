@@ -19,7 +19,10 @@ export async function PATCH({ params, request, locals }: any) {
 		return errorResponse('FORBIDDEN', 'Forbidden: Admin role required', 403);
 	}
 	const data = await request.json();
-	if (data.quantity !== undefined && (!Number.isFinite(Number(data.quantity)) || Number(data.quantity) < 0)) {
+	if (
+		data.quantity !== undefined &&
+		(!Number.isFinite(Number(data.quantity)) || Number(data.quantity) < 0)
+	) {
 		return errorResponse('VALIDATION_ERROR', 'Quantity must be a non-negative finite number', 400);
 	}
 	try {

@@ -92,8 +92,10 @@
 						{/if}
 
 						<!-- Store Details Section -->
-						<div class="rounded-lg border border-border/70 bg-surface-secondary/40 p-3.5 space-y-3">
-							<p class="text-xs font-bold uppercase tracking-wider text-accent">Store & Pharmacy Details</p>
+						<div class="space-y-3 rounded-lg border border-border/70 bg-surface-secondary/40 p-3.5">
+							<p class="text-xs font-bold tracking-wider text-accent uppercase">
+								Store & Pharmacy Details
+							</p>
 
 							<div>
 								<label for="storeName" class="mb-1 block text-xs font-semibold text-text-secondary"
@@ -121,7 +123,9 @@
 
 							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								<div>
-									<label for="storeSlug" class="mb-1 block text-xs font-semibold text-text-secondary"
+									<label
+										for="storeSlug"
+										class="mb-1 block text-xs font-semibold text-text-secondary"
 										>Storefront Slug *</label
 									>
 									<div class="relative">
@@ -145,7 +149,9 @@
 								</div>
 
 								<div>
-									<label for="invoicePrefix" class="mb-1 block text-xs font-semibold text-text-secondary"
+									<label
+										for="invoicePrefix"
+										class="mb-1 block text-xs font-semibold text-text-secondary"
 										>Invoice Prefix</label
 									>
 									<div class="relative">
@@ -159,7 +165,7 @@
 											name="invoicePrefix"
 											id="invoicePrefix"
 											bind:value={invoicePrefix}
-											class="block w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 font-mono text-xs font-medium uppercase text-text-primary transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/15 focus:outline-none"
+											class="block w-full rounded-lg border border-border bg-surface py-2 pr-3 pl-9 font-mono text-xs font-medium text-text-primary uppercase transition-all placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/15 focus:outline-none"
 											placeholder="RK"
 										/>
 									</div>
@@ -167,16 +173,18 @@
 							</div>
 
 							{#if storeSlug}
-								<div class="flex items-center gap-1.5 text-[11px] text-text-muted bg-surface/70 px-2.5 py-1.5 rounded-md border border-border/40 font-mono">
+								<div
+									class="flex items-center gap-1.5 rounded-md border border-border/40 bg-surface/70 px-2.5 py-1.5 font-mono text-[11px] text-text-muted"
+								>
 									<span class="text-text-secondary">E-commerce URL:</span>
-									<span class="text-accent font-semibold">/shop/{storeSlug}</span>
+									<span class="font-semibold text-accent">/shop/{storeSlug}</span>
 								</div>
 							{/if}
 						</div>
 
 						<!-- Admin Credentials Section -->
-						<div class="rounded-lg border border-border/70 bg-surface-secondary/40 p-3.5 space-y-3">
-							<p class="text-xs font-bold uppercase tracking-wider text-accent">Owner Account</p>
+						<div class="space-y-3 rounded-lg border border-border/70 bg-surface-secondary/40 p-3.5">
+							<p class="text-xs font-bold tracking-wider text-accent uppercase">Owner Account</p>
 
 							<div>
 								<label for="name" class="mb-1 block text-xs font-semibold text-text-secondary"
@@ -266,11 +274,15 @@
 										Confirm Password *
 									</label>
 									{#if passwordMatch === true}
-										<span class="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+										<span
+											class="inline-flex items-center gap-1 text-[11px] font-medium text-success"
+										>
 											<Check class="h-3 w-3" /> Passwords match
 										</span>
 									{:else if passwordMatch === false}
-										<span class="inline-flex items-center gap-1 text-[11px] font-medium text-danger">
+										<span
+											class="inline-flex items-center gap-1 text-[11px] font-medium text-danger"
+										>
 											<X class="h-3 w-3" /> Do not match
 										</span>
 									{/if}

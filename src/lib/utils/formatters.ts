@@ -104,11 +104,7 @@ export function escapeCsvCell(value: unknown): string {
 /**
  * Triggers a safe Blob CSV download (never truncates at `#` or `&` like data URIs).
  */
-export function downloadCsv(
-	headers: string[],
-	rows: unknown[][],
-	filename: string
-): void {
+export function downloadCsv(headers: string[], rows: unknown[][], filename: string): void {
 	const lines = [
 		headers.map(escapeCsvCell).join(','),
 		...rows.map((row) => row.map(escapeCsvCell).join(','))

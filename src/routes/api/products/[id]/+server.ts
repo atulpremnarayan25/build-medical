@@ -16,7 +16,11 @@ export async function GET({ params, locals }: RequestEvent) {
 			return errorResponse('NOT_FOUND', 'Product not found', 404);
 		}
 
-		if (locals.user.storeId && (product as any).storeId && (product as any).storeId !== locals.user.storeId) {
+		if (
+			locals.user.storeId &&
+			(product as any).storeId &&
+			(product as any).storeId !== locals.user.storeId
+		) {
 			return errorResponse('FORBIDDEN', 'Cross-tenant access denied', 403);
 		}
 
@@ -52,7 +56,11 @@ export async function PATCH({ params, request, locals }: RequestEvent) {
 			return errorResponse('NOT_FOUND', 'Product not found', 404);
 		}
 
-		if (locals.user.storeId && (product as any).storeId && (product as any).storeId !== locals.user.storeId) {
+		if (
+			locals.user.storeId &&
+			(product as any).storeId &&
+			(product as any).storeId !== locals.user.storeId
+		) {
 			return errorResponse('FORBIDDEN', 'Cross-tenant access denied', 403);
 		}
 

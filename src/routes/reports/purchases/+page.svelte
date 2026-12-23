@@ -329,7 +329,11 @@
 				</thead>
 				<tbody class="divide-y divide-border">
 					{#each filteredPurchases as purchase}
-						<tr class="transition-colors hover:bg-surface-hover {purchase.status === 'cancelled' ? 'opacity-60 bg-surface-secondary/40' : ''}">
+						<tr
+							class="transition-colors hover:bg-surface-hover {purchase.status === 'cancelled'
+								? 'bg-surface-secondary/40 opacity-60'
+								: ''}"
+						>
 							<td class="px-3 py-2 font-mono text-[11px] text-text-secondary">
 								{formatDate(purchase.date)}
 							</td>
@@ -338,11 +342,16 @@
 									href={`/purchases/${purchase.id}`}
 									class="flex items-center gap-1 hover:underline"
 								>
-									<span class={purchase.status === 'cancelled' ? 'line-through text-text-muted' : ''}>{purchase.supplierInvoiceRef}</span>
+									<span
+										class={purchase.status === 'cancelled' ? 'text-text-muted line-through' : ''}
+										>{purchase.supplierInvoiceRef}</span
+									>
 									<ArrowUpRight size={10} class="opacity-60" />
 								</a>
 								{#if purchase.status === 'cancelled'}
-									<span class="mt-0.5 inline-block rounded bg-danger-light px-1 py-0.2 text-[9px] font-bold tracking-wider text-danger uppercase">
+									<span
+										class="py-0.2 mt-0.5 inline-block rounded bg-danger-light px-1 text-[9px] font-bold tracking-wider text-danger uppercase"
+									>
 										VOID / CANCELLED
 									</span>
 								{/if}

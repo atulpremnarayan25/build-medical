@@ -1,10 +1,6 @@
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
-import {
-	storesTable,
-	productsTable,
-	salesTable
-} from '$lib/server/db/schema.js';
+import { storesTable, productsTable, salesTable } from '$lib/server/db/schema.js';
 import { eq, and, inArray } from 'drizzle-orm';
 import { jsonResponse, errorResponse } from '$lib/server/apiUtils.js';
 import { finalizeSale, BillingError } from '$lib/server/billing/engine.js';
@@ -38,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
 		return errorResponse('BAD_REQUEST', 'Store slug is required', 400);
 	}
 
-	let clientIp = 'local';
+	let clientIp: string;
 	try {
 		clientIp = getClientAddress();
 	} catch {
@@ -109,7 +105,11 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
 		);
 
 	if (dbProducts.length !== productIds.length) {
-		return errorResponse('BAD_REQUEST', 'One or more items do not belong to this pharmacy storefront', 400);
+		return errorResponse(
+			'BAD_REQUEST',
+			'One or more items do not belong to this pharmacy storefront',
+			400
+		);
 	}
 
 	// Block regulated prescription-only drugs from unverified anonymous checkout

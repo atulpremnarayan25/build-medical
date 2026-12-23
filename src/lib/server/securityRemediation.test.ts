@@ -246,36 +246,79 @@ describe('Security Remediation & Role Boundary Checks', () => {
 	it('should reject unauthenticated access to single resource and ledger endpoints with 401', async () => {
 		const noAuthLocals = { user: null };
 		expect((await getSale({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getPurchase({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getPayment({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getCustomerLedger({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getSupplierLedger({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
+		expect((await getPurchase({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getPayment({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect(
+			(await getCustomerLedger({ params: { id: '1' }, locals: noAuthLocals } as any)).status
+		).toBe(401);
+		expect(
+			(await getSupplierLedger({ params: { id: '1' }, locals: noAuthLocals } as any)).status
+		).toBe(401);
 	});
 
 	it('should reject unauthenticated access to inventory and history endpoints with 401/403', async () => {
 		const noAuthLocals = { user: null };
 		const dummyUrl = new URL('http://localhost/api');
 
-		expect((await getNetworkTopology({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(403);
-		expect((await getNetworkTopology({ url: dummyUrl, locals: { user: billerUser } } as any)).status).toBe(403);
-		expect((await getProductBatches({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
+		expect((await getNetworkTopology({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			403
+		);
+		expect(
+			(await getNetworkTopology({ url: dummyUrl, locals: { user: billerUser } } as any)).status
+		).toBe(403);
+		expect(
+			(await getProductBatches({ params: { id: '1' }, locals: noAuthLocals } as any)).status
+		).toBe(401);
 		expect((await getLowStock({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
 		expect((await getNearExpiry({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getBatchesSummary({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
+		expect((await getBatchesSummary({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
 		expect((await getSalesSummary({ locals: noAuthLocals } as any)).status).toBe(401);
 		expect((await getPurchasesSummary({ locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getSalesHistory({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getPurchasesHistory({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
+		expect((await getSalesHistory({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getPurchasesHistory({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
 		expect((await getSalesList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await quoteSale({ request: new Request('http://localhost/api/sales/quote', { method: 'POST' }), locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getPurchasesList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getProductsList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getProduct({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getCustomersList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getCustomer({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getSuppliersList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getSupplier({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
-		expect((await getPaymentsList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
+		expect(
+			(
+				await quoteSale({
+					request: new Request('http://localhost/api/sales/quote', { method: 'POST' }),
+					locals: noAuthLocals
+				} as any)
+			).status
+		).toBe(401);
+		expect((await getPurchasesList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getProductsList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getProduct({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getCustomersList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getCustomer({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getSuppliersList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getSupplier({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
+		expect((await getPaymentsList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(
+			401
+		);
 		expect((await getBatchesList({ url: dummyUrl, locals: noAuthLocals } as any)).status).toBe(401);
 		expect((await getBatch({ params: { id: '1' }, locals: noAuthLocals } as any)).status).toBe(401);
 		expect((await getAdjustments({ locals: noAuthLocals } as any)).status).toBe(401);
@@ -368,9 +411,7 @@ describe('Security Remediation & Role Boundary Checks', () => {
 		const { load: loadSettings } = await import('../../routes/settings/+page.server.js');
 		const { load: loadNetwork } = await import('../../routes/settings/network/+page.server.js');
 
-		await expect(
-			loadSettings({ locals: { user: billerUser } } as any)
-		).rejects.toMatchObject({
+		await expect(loadSettings({ locals: { user: billerUser } } as any)).rejects.toMatchObject({
 			status: 302,
 			location: '/dashboard'
 		});

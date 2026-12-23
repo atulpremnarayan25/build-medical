@@ -15,8 +15,7 @@ export async function apiFetch(url: string, options: FetchOptions = {}): Promise
 	const method = (options.method || 'GET').toUpperCase();
 	// Never deduplicate requests carrying a caller-supplied AbortSignal,
 	// since cancelling one caller would abort the shared request.
-	const dedupeKey =
-		method === 'GET' && options.dedupe !== false && !options.signal ? url : null;
+	const dedupeKey = method === 'GET' && options.dedupe !== false && !options.signal ? url : null;
 
 	if (dedupeKey && inFlightRequests.has(dedupeKey)) {
 		const originalResponse = await inFlightRequests.get(dedupeKey)!;

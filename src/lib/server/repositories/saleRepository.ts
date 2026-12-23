@@ -91,7 +91,7 @@ export class DbSaleRepository implements SaleRepository {
 		todayStart.setHours(0, 0, 0, 0);
 		const todayStartIso = todayStart.toISOString();
 
-		const salesConditions = [ne(salesTable.status, "cancelled")];
+		const salesConditions = [ne(salesTable.status, 'cancelled')];
 		if (storeId) salesConditions.push(eq(salesTable.storeId, storeId));
 
 		const [summaryRow] = await this._db
@@ -104,7 +104,7 @@ export class DbSaleRepository implements SaleRepository {
 			.where(and(...salesConditions));
 
 		const itemConditions = [
-			ne(salesTable.status, "cancelled"),
+			ne(salesTable.status, 'cancelled'),
 			gte(salesTable.createdAt, todayStart)
 		];
 		if (storeId) itemConditions.push(eq(salesTable.storeId, storeId));
@@ -118,10 +118,10 @@ export class DbSaleRepository implements SaleRepository {
 			.where(and(...itemConditions));
 
 		return {
-		todaySalesCount: Number(summaryRow?.todayCount || 0),
-		todaySalesTotal: Number(summaryRow?.todayTotal || 0),
-		todayItemsSold: Number(itemRow?.itemsSold || 0),
-		totalReceivables: Math.max(0, Number(summaryRow?.totalReceivables || 0))
+			todaySalesCount: Number(summaryRow?.todayCount || 0),
+			todaySalesTotal: Number(summaryRow?.todayTotal || 0),
+			todayItemsSold: Number(itemRow?.itemsSold || 0),
+			totalReceivables: Math.max(0, Number(summaryRow?.totalReceivables || 0))
 		};
 	}
 
@@ -144,7 +144,7 @@ export class DbSaleRepository implements SaleRepository {
 		if (opts.customerId) {
 			conditions.push(eq(salesTable.customerId, opts.customerId));
 		}
-		if (opts.status && opts.status !== "all") {
+		if (opts.status && opts.status !== 'all') {
 			conditions.push(eq(salesTable.status, opts.status));
 		}
 		if (opts.search) {
@@ -384,11 +384,7 @@ export class DbSaleRepository implements SaleRepository {
 		}
 
 		return salesRows.map(({ sale, customerName }: any) =>
-			mapSaleRow(
-				sale,
-				itemsBySaleId.get(sale.id) || [],
-				customerName
-			)
+			mapSaleRow(sale, itemsBySaleId.get(sale.id) || [], customerName)
 		);
 	}
 
@@ -506,10 +502,7 @@ export class DbSaleRepository implements SaleRepository {
 					}
 				}
 
-				const items = await tx
-					.select()
-					.from(saleItemsTable)
-					.where(eq(saleItemsTable.saleId, id));
+				const items = await tx.select().from(saleItemsTable).where(eq(saleItemsTable.saleId, id));
 
 				// Net out quantities already returned via sales_return so stock is never double-restored
 				const alreadyReturnedRows = await tx
@@ -517,10 +510,7 @@ export class DbSaleRepository implements SaleRepository {
 					.from(returnItemsTable)
 					.innerJoin(returnsTable, eq(returnItemsTable.returnId, returnsTable.id))
 					.where(
-						and(
-							eq(returnsTable.originalSaleId, id),
-							eq(returnsTable.returnType, 'sales_return')
-						)
+						and(eq(returnsTable.originalSaleId, id), eq(returnsTable.returnType, 'sales_return'))
 					);
 				const returnedByBatch = new Map<string, number>();
 				for (const r of alreadyReturnedRows) {

@@ -38,8 +38,7 @@
 
 	let filteredProducts = $derived.by(() => {
 		return data.products.filter((p: any) => {
-			const matchesCategory =
-				selectedCategory === 'all' || p.category === selectedCategory;
+			const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
 			const q = searchQuery.toLowerCase().trim();
 			const matchesSearch =
 				!q ||
@@ -51,14 +50,9 @@
 	});
 
 	let cartItems = $derived(Object.values(cart));
-	let cartItemCount = $derived(
-		cartItems.reduce((sum, item) => sum + item.quantity, 0)
-	);
+	let cartItemCount = $derived(cartItems.reduce((sum, item) => sum + item.quantity, 0));
 	let cartSubtotal = $derived(
-		cartItems.reduce(
-			(sum, item) => sum + item.product.sellingRate * item.quantity,
-			0
-		)
+		cartItems.reduce((sum, item) => sum + item.product.sellingRate * item.quantity, 0)
 	);
 
 	function addToCart(product: any) {
@@ -148,7 +142,9 @@
 	<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
 		<div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
 			<div class="flex items-center gap-3">
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white font-bold shadow-sm">
+				<div
+					class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 font-bold text-white shadow-sm"
+				>
 					{data.store.name.substring(0, 2).toUpperCase()}
 				</div>
 				<div>
@@ -158,14 +154,14 @@
 						</h1>
 						<span
 							title="Verified Licensed Pharmacy"
-							class="inline-flex items-center gap-0.5 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 border border-teal-200"
+							class="inline-flex items-center gap-0.5 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700"
 						>
 							<ShieldCheck class="h-3 w-3 text-teal-600" />
 							Verified
 						</span>
 					</div>
 					{#if data.store.address}
-						<p class="flex items-center gap-1 text-[11px] text-slate-500 line-clamp-1">
+						<p class="line-clamp-1 flex items-center gap-1 text-[11px] text-slate-500">
 							<MapPin class="h-3 w-3 shrink-0" />
 							{data.store.address}
 						</p>
@@ -216,8 +212,10 @@
 				</p>
 
 				<!-- Live Search Bar -->
-				<div class="mt-5 relative">
-					<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+				<div class="relative mt-5">
+					<div
+						class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"
+					>
 						<Search class="h-4 w-4" />
 					</div>
 					<input
@@ -234,20 +232,18 @@
 				<div class="mt-6 flex flex-wrap gap-2">
 					<button
 						onclick={() => (selectedCategory = 'all')}
-						class="rounded-lg px-3 py-1.5 text-xs font-bold transition {selectedCategory ===
-						'all'
+						class="rounded-lg px-3 py-1.5 text-xs font-bold transition {selectedCategory === 'all'
 							? 'bg-teal-600 text-white shadow-xs'
-							: 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"
+							: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}"
 					>
 						All Products ({data.products.length})
 					</button>
 					{#each data.categories as cat}
 						<button
 							onclick={() => (selectedCategory = cat)}
-							class="rounded-lg px-3 py-1.5 text-xs font-bold transition {selectedCategory ===
-							cat
+							class="rounded-lg px-3 py-1.5 text-xs font-bold transition {selectedCategory === cat
 								? 'bg-teal-600 text-white shadow-xs'
-								: 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}"
+								: 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}"
 						>
 							{cat}
 						</button>
@@ -276,25 +272,25 @@
 						<div>
 							<div class="flex items-start justify-between gap-2">
 								<span
-									class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600"
+									class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold tracking-wider text-slate-600 uppercase"
 								>
 									{product.category}
 								</span>
 								{#if product.prescriptionRequired}
 									<span
 										title="Prescription Required under Drug Rules"
-										class="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200"
+										class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"
 									>
 										Rx Required
 									</span>
 								{/if}
 							</div>
 
-							<h3 class="mt-2.5 text-sm font-bold text-slate-900 line-clamp-1">
+							<h3 class="mt-2.5 line-clamp-1 text-sm font-bold text-slate-900">
 								{product.name}
 							</h3>
 							{#if product.genericName}
-								<p class="text-[11px] text-slate-500 line-clamp-1">
+								<p class="line-clamp-1 text-[11px] text-slate-500">
 									{product.genericName}
 								</p>
 							{/if}
@@ -329,15 +325,17 @@
 								{#if !product.inStock}
 									<button
 										disabled
-										class="w-full rounded-lg bg-slate-100 py-2 text-xs font-bold text-slate-400 cursor-not-allowed"
+										class="w-full cursor-not-allowed rounded-lg bg-slate-100 py-2 text-xs font-bold text-slate-400"
 									>
 										Out of Stock
 									</button>
 								{:else if cart[product.id]}
-									<div class="flex items-center justify-between rounded-lg border border-teal-600 bg-teal-50 px-2 py-1">
+									<div
+										class="flex items-center justify-between rounded-lg border border-teal-600 bg-teal-50 px-2 py-1"
+									>
 										<button
 											onclick={() => updateCartQuantity(product.id, -1)}
-											class="p-1 text-teal-700 hover:bg-teal-100 rounded"
+											class="rounded p-1 text-teal-700 hover:bg-teal-100"
 											aria-label="Decrease quantity"
 										>
 											<Minus class="h-3.5 w-3.5" />
@@ -347,7 +345,7 @@
 										</span>
 										<button
 											onclick={() => updateCartQuantity(product.id, 1)}
-											class="p-1 text-teal-700 hover:bg-teal-100 rounded"
+											class="rounded p-1 text-teal-700 hover:bg-teal-100"
 											aria-label="Increase quantity"
 										>
 											<Plus class="h-3.5 w-3.5" />
@@ -356,7 +354,7 @@
 								{:else}
 									<button
 										onclick={() => addToCart(product)}
-										class="w-full rounded-lg bg-teal-600 py-2 text-xs font-bold text-white transition hover:bg-teal-700 shadow-xs"
+										class="w-full rounded-lg bg-teal-600 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700"
 									>
 										Add to Cart
 									</button>
@@ -387,7 +385,7 @@
 					</button>
 				</div>
 
-				<div class="flex-1 overflow-y-auto p-5 space-y-4">
+				<div class="flex-1 space-y-4 overflow-y-auto p-5">
 					{#if cartItems.length === 0}
 						<div class="py-12 text-center">
 							<ShoppingBag class="mx-auto h-12 w-12 text-slate-300" />
@@ -396,10 +394,14 @@
 						</div>
 					{:else}
 						{#each cartItems as item (item.product.id)}
-							<div class="flex items-center justify-between rounded-xl border border-slate-200 p-3 shadow-xs">
+							<div
+								class="flex items-center justify-between rounded-xl border border-slate-200 p-3 shadow-xs"
+							>
 								<div class="flex-1 pr-3">
 									<h4 class="text-xs font-bold text-slate-900">{item.product.name}</h4>
-									<p class="text-[11px] text-slate-500">₹{item.product.sellingRate.toFixed(2)} each</p>
+									<p class="text-[11px] text-slate-500">
+										₹{item.product.sellingRate.toFixed(2)} each
+									</p>
 								</div>
 								<div class="flex items-center gap-2">
 									<div class="flex items-center rounded-lg border border-slate-200 bg-slate-50">
@@ -433,7 +435,7 @@
 				</div>
 
 				{#if cartItems.length > 0}
-					<div class="border-t border-slate-200 p-5 bg-slate-50">
+					<div class="border-t border-slate-200 bg-slate-50 p-5">
 						<div class="flex items-center justify-between text-sm font-bold text-slate-900">
 							<span>Order Subtotal</span>
 							<span>₹{cartSubtotal.toFixed(2)}</span>
@@ -459,7 +461,9 @@
 
 	<!-- Checkout Modal -->
 	{#if checkoutModalOpen}
-		<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+		<div
+			class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+		>
 			<div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
 				<div class="flex items-center justify-between border-b border-slate-200 pb-4">
 					<h3 class="text-base font-bold text-slate-900">Complete Your Pharmacy Order</h3>
@@ -472,7 +476,9 @@
 				</div>
 
 				{#if checkoutError}
-					<div class="mt-4 rounded-lg bg-red-50 p-3 text-xs font-medium text-red-700 border border-red-200">
+					<div
+						class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
+					>
 						{checkoutError}
 					</div>
 				{/if}
@@ -485,7 +491,9 @@
 					class="mt-4 space-y-3.5"
 				>
 					<div>
-						<label for="order-name" class="mb-1 block text-xs font-semibold text-slate-700">Patient / Customer Full Name *</label>
+						<label for="order-name" class="mb-1 block text-xs font-semibold text-slate-700"
+							>Patient / Customer Full Name *</label
+						>
 						<input
 							id="order-name"
 							type="text"
@@ -497,7 +505,9 @@
 					</div>
 
 					<div>
-						<label for="order-phone" class="mb-1 block text-xs font-semibold text-slate-700">Mobile Phone Number (10 Digits) *</label>
+						<label for="order-phone" class="mb-1 block text-xs font-semibold text-slate-700"
+							>Mobile Phone Number (10 Digits) *</label
+						>
 						<input
 							id="order-phone"
 							type="tel"
@@ -509,7 +519,9 @@
 					</div>
 
 					<div>
-						<label for="order-address" class="mb-1 block text-xs font-semibold text-slate-700">Delivery Address (Leave blank for counter pickup)</label>
+						<label for="order-address" class="mb-1 block text-xs font-semibold text-slate-700"
+							>Delivery Address (Leave blank for counter pickup)</label
+						>
 						<textarea
 							id="order-address"
 							bind:value={deliveryAddress}
@@ -520,7 +532,9 @@
 					</div>
 
 					<div>
-						<label for="order-notes" class="mb-1 block text-xs font-semibold text-slate-700">Special Instructions / Doctor Notes</label>
+						<label for="order-notes" class="mb-1 block text-xs font-semibold text-slate-700"
+							>Special Instructions / Doctor Notes</label
+						>
 						<input
 							id="order-notes"
 							type="text"
@@ -530,9 +544,11 @@
 						/>
 					</div>
 
-					<div class="rounded-lg bg-teal-50 p-3 text-xs text-teal-800 border border-teal-200 flex items-center justify-between">
+					<div
+						class="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 p-3 text-xs text-teal-800"
+					>
 						<span>Total Payable at Delivery / Counter:</span>
-						<span class="font-extrabold text-sm">₹{cartSubtotal.toFixed(2)}</span>
+						<span class="text-sm font-extrabold">₹{cartSubtotal.toFixed(2)}</span>
 					</div>
 
 					<div class="mt-5 flex justify-end gap-2.5">
@@ -558,17 +574,25 @@
 
 	<!-- Order Placed Success Modal -->
 	{#if orderSuccess}
-		<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-			<div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl text-center">
-				<div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+		<div
+			class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+		>
+			<div class="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
+				<div
+					class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+				>
 					<CheckCircle2 class="h-8 w-8" />
 				</div>
 				<h3 class="mt-4 text-lg font-black text-slate-900">Order Placed Successfully!</h3>
 				<p class="mt-1 text-xs text-slate-500">
-					Your order has been routed to the counter pharmacist at <span class="font-bold text-slate-800">{data.store.name}</span>.
+					Your order has been routed to the counter pharmacist at <span
+						class="font-bold text-slate-800">{data.store.name}</span
+					>.
 				</p>
 
-				<div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left space-y-2 text-xs">
+				<div
+					class="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs"
+				>
 					<div class="flex justify-between">
 						<span class="text-slate-500">Invoice / Order Ref:</span>
 						<span class="font-mono font-bold text-slate-900">{orderSuccess.invoiceNumber}</span>

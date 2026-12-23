@@ -391,14 +391,22 @@
 				</thead>
 				<tbody class="divide-y divide-border">
 					{#each filteredSales as sale}
-						<tr class="transition-colors hover:bg-surface-hover {sale.status === 'cancelled' ? 'opacity-60 bg-surface-secondary/40' : ''}">
+						<tr
+							class="transition-colors hover:bg-surface-hover {sale.status === 'cancelled'
+								? 'bg-surface-secondary/40 opacity-60'
+								: ''}"
+						>
 							<td class="px-3 py-2 font-mono font-bold text-accent">
 								<a href={`/sales/${sale.id}`} class="flex items-center gap-1 hover:underline">
-									<span class={sale.status === 'cancelled' ? 'line-through text-text-muted' : ''}>{sale.invoiceNumber}</span>
+									<span class={sale.status === 'cancelled' ? 'text-text-muted line-through' : ''}
+										>{sale.invoiceNumber}</span
+									>
 									<ArrowUpRight size={10} class="opacity-60" />
 								</a>
 								{#if sale.status === 'cancelled'}
-									<span class="mt-0.5 inline-block rounded bg-danger-light px-1 py-0.2 text-[9px] font-bold tracking-wider text-danger uppercase">
+									<span
+										class="py-0.2 mt-0.5 inline-block rounded bg-danger-light px-1 text-[9px] font-bold tracking-wider text-danger uppercase"
+									>
 										VOID / CANCELLED
 									</span>
 								{/if}

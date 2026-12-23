@@ -30,7 +30,11 @@ export async function POST({ request, locals }) {
 
 	const amount = Number(data?.amount);
 	if (!Number.isFinite(amount) || amount <= 0) {
-		return errorResponse('VALIDATION_ERROR', 'Payment amount must be a positive finite number', 400);
+		return errorResponse(
+			'VALIDATION_ERROR',
+			'Payment amount must be a positive finite number',
+			400
+		);
 	}
 	data.amount = amount;
 
@@ -42,7 +46,11 @@ export async function POST({ request, locals }) {
 		data.partyType === 'supplier' || data.type === 'made' || data.type === 'out';
 
 	if (!isCustomerPayment && !isSupplierPayment) {
-		return errorResponse('VALIDATION_ERROR', 'Payment direction (customer/supplier) is required', 400);
+		return errorResponse(
+			'VALIDATION_ERROR',
+			'Payment direction (customer/supplier) is required',
+			400
+		);
 	}
 
 	// Restrict supplier payouts to owner_admin

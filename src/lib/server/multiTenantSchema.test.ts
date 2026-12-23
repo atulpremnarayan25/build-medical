@@ -45,7 +45,9 @@ describe('Phase 1: Multi-Tenant Schema Integrity & Isolation', () => {
 	afterAll(async () => {
 		// Clean up in reverse dependency order
 		await db.delete(syncOutboxTable).where(inArray(syncOutboxTable.storeId, [storeAId, storeBId]));
-		await db.delete(invoiceSequencesTable).where(inArray(invoiceSequencesTable.storeId, [storeAId, storeBId]));
+		await db
+			.delete(invoiceSequencesTable)
+			.where(inArray(invoiceSequencesTable.storeId, [storeAId, storeBId]));
 		await db.delete(salesTable).where(inArray(salesTable.storeId, [storeAId, storeBId]));
 		await db.delete(productsTable).where(inArray(productsTable.storeId, [storeAId, storeBId]));
 		await db.delete(storesTable).where(inArray(storesTable.id, [storeAId, storeBId]));

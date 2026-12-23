@@ -15,10 +15,7 @@ export interface AuditLogParams {
  * Appends a record to the statutory audit_log table.
  * Supports running inside an existing Drizzle transaction or using the root database connection.
  */
-export async function logAudit(
-	txOrDb: any = defaultDb,
-	params: AuditLogParams
-): Promise<void> {
+export async function logAudit(txOrDb: any = defaultDb, params: AuditLogParams): Promise<void> {
 	try {
 		const targetDb = txOrDb || defaultDb;
 		await targetDb.insert(auditLogTable).values({

@@ -144,7 +144,9 @@
 		selectedEntry = null;
 	}
 
-	function getActionBadgeVariant(action: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
+	function getActionBadgeVariant(
+		action: string
+	): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
 		switch (action) {
 			case 'create':
 				return 'success';
@@ -192,7 +194,10 @@
 		const encodedUri = encodeURI(csvContent);
 		const link = document.createElement('a');
 		link.setAttribute('href', encodedUri);
-		link.setAttribute('download', `statutory_audit_trail_${fromDate || 'all'}_to_${toDate || 'all'}.csv`);
+		link.setAttribute(
+			'download',
+			`statutory_audit_trail_${fromDate || 'all'}_to_${toDate || 'all'}.csv`
+		);
 		document.body.appendChild(link);
 		link.click();
 		document.body.removeChild(link);
@@ -397,7 +402,7 @@
 					<tbody class="divide-y divide-border">
 						{#each entries as entry (entry.id)}
 							<tr class="transition-colors hover:bg-surface-hover">
-								<td class="px-4 py-3 font-mono text-[11px] text-text-muted whitespace-nowrap">
+								<td class="px-4 py-3 font-mono text-[11px] whitespace-nowrap text-text-muted">
 									{formatDateTime(entry.createdAt)}
 								</td>
 								<td class="px-4 py-3 whitespace-nowrap">
@@ -405,7 +410,7 @@
 										{entry.action.toUpperCase()}
 									</Badge>
 								</td>
-								<td class="px-4 py-3 font-medium text-text-primary capitalize whitespace-nowrap">
+								<td class="px-4 py-3 font-medium whitespace-nowrap text-text-primary capitalize">
 									{entry.entityType}
 								</td>
 								<td class="px-4 py-3 font-mono text-[11px] text-text-secondary">
@@ -415,23 +420,22 @@
 								</td>
 								<td class="px-4 py-3 whitespace-nowrap">
 									<div class="flex items-center gap-1.5">
-										<div class="flex h-5 w-5 items-center justify-center rounded-full bg-accent-light text-[10px] font-bold text-accent">
+										<div
+											class="flex h-5 w-5 items-center justify-center rounded-full bg-accent-light text-[10px] font-bold text-accent"
+										>
 											{entry.performedByName ? entry.performedByName.charAt(0).toUpperCase() : 'S'}
 										</div>
 										<span class="font-medium text-text-primary">
 											{entry.performedByName || 'System / Auto'}
 										</span>
 										{#if entry.performedByUsername}
-											<span class="text-[10px] text-text-muted">(@{entry.performedByUsername})</span>
+											<span class="text-[10px] text-text-muted">(@{entry.performedByUsername})</span
+											>
 										{/if}
 									</div>
 								</td>
 								<td class="px-4 py-3 text-right whitespace-nowrap">
-									<Button
-										variant="ghost"
-										size="sm"
-										onclick={() => openInspect(entry)}
-									>
+									<Button variant="ghost" size="sm" onclick={() => openInspect(entry)}>
 										<Eye size={14} class="mr-1 text-accent" />
 										<span>Inspect</span>
 									</Button>
@@ -451,28 +455,33 @@
 
 <!-- Change Details Inspector Modal -->
 {#if inspectModalOpen && selectedEntry}
-	<Modal
-		title="Statutory Audit Record Inspection"
-		open={inspectModalOpen}
-		onclose={closeInspect}
-	>
+	<Modal title="Statutory Audit Record Inspection" open={inspectModalOpen} onclose={closeInspect}>
 		<div class="space-y-4">
-			<div class="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-secondary p-3 text-xs">
+			<div
+				class="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-secondary p-3 text-xs"
+			>
 				<div>
 					<span class="text-text-muted">Event ID:</span>
 					<p class="font-mono text-[11px] text-text-primary">{selectedEntry.id}</p>
 				</div>
 				<div>
 					<span class="text-text-muted">Timestamp:</span>
-					<p class="font-mono text-[11px] text-text-primary">{formatDateTime(selectedEntry.createdAt)}</p>
+					<p class="font-mono text-[11px] text-text-primary">
+						{formatDateTime(selectedEntry.createdAt)}
+					</p>
 				</div>
 				<div>
 					<span class="text-text-muted">Action & Entity:</span>
-					<p class="font-medium text-text-primary capitalize">{selectedEntry.action} on {selectedEntry.entityType}</p>
+					<p class="font-medium text-text-primary capitalize">
+						{selectedEntry.action} on {selectedEntry.entityType}
+					</p>
 				</div>
 				<div>
 					<span class="text-text-muted">Actor / User:</span>
-					<p class="font-medium text-text-primary">{selectedEntry.performedByName || 'System'} ({selectedEntry.performedByUsername || 'auto'})</p>
+					<p class="font-medium text-text-primary">
+						{selectedEntry.performedByName || 'System'} ({selectedEntry.performedByUsername ||
+							'auto'})
+					</p>
 				</div>
 			</div>
 
@@ -481,16 +490,30 @@
 				<div class="rounded-lg border border-border bg-surface p-3">
 					<div class="mb-2 text-xs font-semibold text-text-secondary">Before State</div>
 					{#if selectedEntry.beforeValue}
-						<pre class="max-h-60 overflow-auto rounded bg-surface-secondary p-2 font-mono text-[10px] leading-tight text-text-primary">{JSON.stringify(selectedEntry.beforeValue, null, 2)}</pre>
+						<pre
+							class="max-h-60 overflow-auto rounded bg-surface-secondary p-2 font-mono text-[10px] leading-tight text-text-primary">{JSON.stringify(
+								selectedEntry.beforeValue,
+								null,
+								2
+							)}</pre>
 					{:else}
-						<p class="text-xs text-text-muted italic">None (New entity creation or no prior snapshot)</p>
+						<p class="text-xs text-text-muted italic">
+							None (New entity creation or no prior snapshot)
+						</p>
 					{/if}
 				</div>
 
 				<div class="rounded-lg border border-border bg-surface p-3">
-					<div class="mb-2 text-xs font-semibold text-text-secondary">After State / Recorded Delta</div>
+					<div class="mb-2 text-xs font-semibold text-text-secondary">
+						After State / Recorded Delta
+					</div>
 					{#if selectedEntry.afterValue}
-						<pre class="max-h-60 overflow-auto rounded bg-surface-secondary p-2 font-mono text-[10px] leading-tight text-text-primary">{JSON.stringify(selectedEntry.afterValue, null, 2)}</pre>
+						<pre
+							class="max-h-60 overflow-auto rounded bg-surface-secondary p-2 font-mono text-[10px] leading-tight text-text-primary">{JSON.stringify(
+								selectedEntry.afterValue,
+								null,
+								2
+							)}</pre>
 					{:else}
 						<p class="text-xs text-text-muted italic">None (Deletion or empty delta)</p>
 					{/if}
@@ -498,9 +521,7 @@
 			</div>
 
 			<div class="flex justify-end pt-2">
-				<Button variant="secondary" size="sm" onclick={closeInspect}>
-					Close Inspection
-				</Button>
+				<Button variant="secondary" size="sm" onclick={closeInspect}>Close Inspection</Button>
 			</div>
 		</div>
 	</Modal>

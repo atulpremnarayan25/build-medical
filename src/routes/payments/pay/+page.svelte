@@ -223,8 +223,7 @@
 			<div class="space-y-3 rounded-lg border border-border bg-surface p-4 font-sans shadow-xs">
 				<div class="flex items-start justify-between border-b border-border pb-3">
 					<div>
-						<span class="text-accent font-mono text-xs font-bold"
-							>{recordedSlip.receiptNumber}</span
+						<span class="font-mono text-xs font-bold text-accent">{recordedSlip.receiptNumber}</span
 						>
 						<h4 class="text-base font-bold text-text-primary">{recordedSlip.partyName}</h4>
 						<p class="text-xs text-text-muted">{recordedSlip.partyPhone || ''}</p>
@@ -233,7 +232,7 @@
 						<span class="text-xs text-text-muted">Voucher Date</span>
 						<p class="font-mono text-xs font-semibold text-text-primary">{recordedSlip.date}</p>
 						<span
-							class="bg-surface-hover mt-1 inline-block rounded px-2 py-0.5 font-mono text-[11px] font-bold text-text-secondary uppercase"
+							class="mt-1 inline-block rounded bg-surface-hover px-2 py-0.5 font-mono text-[11px] font-bold text-text-secondary uppercase"
 						>
 							{recordedSlip.paymentMethod}
 						</span>
@@ -251,7 +250,7 @@
 						{#if recordedSlip.invoiceNumber}
 							<div class="flex justify-between">
 								<span class="text-text-muted">Purchase Bill:</span>
-								<span class="text-accent font-mono font-medium">{recordedSlip.invoiceNumber}</span>
+								<span class="font-mono font-medium text-accent">{recordedSlip.invoiceNumber}</span>
 							</div>
 						{/if}
 						{#if recordedSlip.notes}
@@ -261,7 +260,7 @@
 						{/if}
 					</div>
 
-					<div class="bg-surface-hover/70 space-y-1 rounded-md p-2.5">
+					<div class="space-y-1 rounded-md bg-surface-hover/70 p-2.5">
 						<div class="flex justify-between text-text-muted">
 							<span>Previous Payable:</span>
 							<span class="font-mono">{formatCurrency(recordedSlip.previousBalance)}</span>
@@ -279,7 +278,7 @@
 					</div>
 				</div>
 
-				<div class="bg-surface-hover/40 rounded px-3 py-1.5 text-[11px] text-text-secondary italic">
+				<div class="rounded bg-surface-hover/40 px-3 py-1.5 text-[11px] text-text-secondary italic">
 					Amount in Words: <strong class="font-medium text-text-primary not-italic"
 						>{numberToWordsRupees(recordedSlip.amount)}</strong
 					>
@@ -314,12 +313,12 @@
 		<!-- Context Notification Banner -->
 		{#if purchase}
 			<div
-				class="border-accent/30 bg-accent/5 flex items-center gap-2.5 rounded-xl border p-3 text-xs text-text-primary"
+				class="flex items-center gap-2.5 rounded-xl border border-accent/30 bg-accent/5 p-3 text-xs text-text-primary"
 			>
-				<FileText size={16} class="text-accent shrink-0" />
+				<FileText size={16} class="shrink-0 text-accent" />
 				<div>
 					<span>Specific Invoice Settlement:</span>
-					<strong class="text-accent ml-1 font-mono">{purchase.invoiceNumber}</strong>
+					<strong class="ml-1 font-mono text-accent">{purchase.invoiceNumber}</strong>
 					<span class="ml-2 text-text-muted"
 						>(Pending Invoice Due: <strong class="font-mono text-danger tabular-nums"
 							>{formatCurrency(purchase.dueAmount)}</strong
@@ -329,7 +328,7 @@
 			</div>
 		{:else}
 			<div
-				class="bg-surface-hover/50 flex items-center gap-2.5 rounded-xl border border-border p-3 text-xs text-text-secondary"
+				class="flex items-center gap-2.5 rounded-xl border border-border bg-surface-hover/50 p-3 text-xs text-text-secondary"
 			>
 				<Building2 size={16} class="shrink-0 text-text-muted" />
 				<span
@@ -348,7 +347,7 @@
 					</span>
 					{#if lockedSupplier && selectedSupplier}
 						<div
-							class="bg-surface-hover flex items-center justify-between rounded-md border border-border px-3 py-2 text-xs font-semibold text-text-primary"
+							class="flex items-center justify-between rounded-md border border-border bg-surface-hover px-3 py-2 text-xs font-semibold text-text-primary"
 						>
 							<span>{selectedSupplier.name}</span>
 							<span class="font-mono text-[11px] text-text-muted"
@@ -369,7 +368,7 @@
 
 					{#if selectedSupplier}
 						<div
-							class="bg-surface-hover/70 flex items-center justify-between rounded-md px-3 py-1.5 text-xs"
+							class="flex items-center justify-between rounded-md bg-surface-hover/70 px-3 py-1.5 text-xs"
 						>
 							<span class="text-text-muted">Current Ledger Balance Payable:</span>
 							<span
@@ -399,7 +398,7 @@
 							step="0.01"
 							min="0"
 							bind:value={amount}
-							class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-7 font-mono text-sm font-bold text-danger tabular-nums focus:ring-1 focus:outline-none"
+							class="w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-7 font-mono text-sm font-bold text-danger tabular-nums focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 						/>
 					</div>
 				</div>
@@ -413,14 +412,14 @@
 						id="date"
 						type="date"
 						bind:value={date}
-						class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary focus:ring-1 focus:outline-none"
+						class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 					/>
 				</div>
 
 				<!-- Amount in Words Preview -->
 				{#if amount > 0}
 					<div
-						class="bg-surface-hover/50 rounded-md border border-border/60 px-3 py-2 text-[11px] md:col-span-2"
+						class="rounded-md border border-border/60 bg-surface-hover/50 px-3 py-2 text-[11px] md:col-span-2"
 					>
 						<span class="text-[10px] font-semibold tracking-wider text-text-muted uppercase"
 							>Amount in Words:
@@ -437,7 +436,7 @@
 					<select
 						id="method"
 						bind:value={paymentMethod}
-						class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary focus:ring-1 focus:outline-none"
+						class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 					>
 						<option value="bank">Bank Transfer / RTGS / NEFT</option>
 						<option value="upi">UPI / QR Code</option>
@@ -456,7 +455,7 @@
 						type="text"
 						bind:value={reference}
 						placeholder="e.g. UTR12849182 / CHQ-00129"
-						class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+						class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 					/>
 				</div>
 
@@ -470,7 +469,7 @@
 						rows="2"
 						bind:value={notes}
 						placeholder="Add audit notes or remarks for this voucher..."
-						class="focus:border-accent focus:ring-accent w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:ring-1 focus:outline-none"
+						class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 					></textarea>
 				</div>
 			</div>

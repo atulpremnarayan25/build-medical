@@ -1,4 +1,9 @@
-import type { Purchase, CreatePurchaseInput, PaymentStatus, PaginatedResponse } from '$lib/types/index.js';
+import type {
+	Purchase,
+	CreatePurchaseInput,
+	PaymentStatus,
+	PaginatedResponse
+} from '$lib/types/index.js';
 
 export interface PurchaseRepository {
 	getAll(limit?: number, offset?: number, storeId?: string): Promise<Purchase[]>;

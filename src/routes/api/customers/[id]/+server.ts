@@ -15,7 +15,11 @@ export async function GET({ params, locals }: RequestEvent) {
 			return errorResponse('NOT_FOUND', 'Customer not found', 404);
 		}
 
-		if (locals.user.storeId && (customer as any).storeId && (customer as any).storeId !== locals.user.storeId) {
+		if (
+			locals.user.storeId &&
+			(customer as any).storeId &&
+			(customer as any).storeId !== locals.user.storeId
+		) {
 			return errorResponse('FORBIDDEN', 'Cross-tenant access denied', 403);
 		}
 

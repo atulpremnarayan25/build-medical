@@ -32,9 +32,16 @@ export async function POST({ request, locals }: any) {
 	}
 	const data = await request.json();
 	if (!data?.productId || !data?.batchNumber || !data?.expiryDate) {
-		return errorResponse('VALIDATION_ERROR', 'productId, batchNumber, and expiryDate are required', 400);
+		return errorResponse(
+			'VALIDATION_ERROR',
+			'productId, batchNumber, and expiryDate are required',
+			400
+		);
 	}
-	if (data.quantity !== undefined && (!Number.isFinite(Number(data.quantity)) || Number(data.quantity) < 0)) {
+	if (
+		data.quantity !== undefined &&
+		(!Number.isFinite(Number(data.quantity)) || Number(data.quantity) < 0)
+	) {
 		return errorResponse('VALIDATION_ERROR', 'Quantity must be a non-negative finite number', 400);
 	}
 	try {

@@ -7,11 +7,7 @@
 		columns?: number;
 	}
 
-	let {
-		message = 'Loading data...',
-		rows = 5,
-		columns = 5
-	}: LoadingStateProps = $props();
+	let { message = 'Loading data...', rows = 5, columns = 5 }: LoadingStateProps = $props();
 </script>
 
 <div class="space-y-3">

@@ -126,7 +126,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		todayStart.setHours(0, 0, 0, 0);
 		const todayStartIso = todayStart.toISOString();
 
-		const conditions = [ne(purchasesTable.status, "cancelled")];
+		const conditions = [ne(purchasesTable.status, 'cancelled')];
 		if (storeId) conditions.push(eq(purchasesTable.storeId, storeId));
 
 		const [row] = await this._db
@@ -152,7 +152,13 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		status?: string;
 		search?: string;
 		storeId?: string;
-	}): Promise<{ items: Purchase[]; total: number; page: number; limit: number; totalPages: number }> {
+	}): Promise<{
+		items: Purchase[];
+		total: number;
+		page: number;
+		limit: number;
+		totalPages: number;
+	}> {
 		const page = Math.max(1, opts.page || 1);
 		const limit = Math.max(1, Math.min(100, opts.limit || 50));
 		const offset = (page - 1) * limit;
@@ -164,7 +170,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		if (opts.supplierId) {
 			conditions.push(eq(purchasesTable.supplierId, opts.supplierId));
 		}
-		if (opts.status && opts.status !== "all") {
+		if (opts.status && opts.status !== 'all') {
 			conditions.push(eq(purchasesTable.status, opts.status));
 		}
 		if (opts.search) {
@@ -231,11 +237,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		}
 
 		const mapped = purchasesRows.map(({ purchase, supplierName }: any) =>
-			mapPurchaseRow(
-				purchase,
-				itemsByPurchaseId.get(purchase.id) || [],
-				supplierName
-			)
+			mapPurchaseRow(purchase, itemsByPurchaseId.get(purchase.id) || [], supplierName)
 		);
 
 		return {
@@ -297,11 +299,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		}
 
 		return purchasesRows.map(({ purchase, supplierName }: any) =>
-			mapPurchaseRow(
-				purchase,
-				itemsByPurchaseId.get(purchase.id) || [],
-				supplierName
-			)
+			mapPurchaseRow(purchase, itemsByPurchaseId.get(purchase.id) || [], supplierName)
 		);
 	}
 
@@ -392,11 +390,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		}
 
 		return purchasesRows.map(({ purchase, supplierName }: any) =>
-			mapPurchaseRow(
-				purchase,
-				itemsByPurchaseId.get(purchase.id) || [],
-				supplierName
-			)
+			mapPurchaseRow(purchase, itemsByPurchaseId.get(purchase.id) || [], supplierName)
 		);
 	}
 
@@ -450,11 +444,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		}
 
 		return purchasesRows.map(({ purchase, supplierName }: any) =>
-			mapPurchaseRow(
-				purchase,
-				itemsByPurchaseId.get(purchase.id) || [],
-				supplierName
-			)
+			mapPurchaseRow(purchase, itemsByPurchaseId.get(purchase.id) || [], supplierName)
 		);
 	}
 
@@ -760,7 +750,10 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		return this.getById(id) as Promise<Purchase>;
 	}
 
-	async update(id: string, input: Partial<CreatePurchaseInput> & { status?: string }): Promise<Purchase> {
+	async update(
+		id: string,
+		input: Partial<CreatePurchaseInput> & { status?: string }
+	): Promise<Purchase> {
 		const now = new Date();
 		const updateData: any = { updatedAt: now };
 		if (input.invoiceNumber) updateData.supplierInvoiceRef = input.invoiceNumber;

@@ -171,10 +171,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const items: schema.SyncOutboxEntry[] = Array.isArray(body.items) ? body.items : [];
 
 	if (items.length > MAX_SYNC_BATCH) {
-		return json(
-			{ error: `Sync batch exceeds maximum size of ${MAX_SYNC_BATCH}` },
-			{ status: 400 }
-		);
+		return json({ error: `Sync batch exceeds maximum size of ${MAX_SYNC_BATCH}` }, { status: 400 });
 	}
 
 	const userStoreId = locals.user.storeId;

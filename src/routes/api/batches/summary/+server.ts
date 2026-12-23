@@ -11,7 +11,8 @@ export async function GET({ url, locals }: RequestEvent) {
 	const storeId = locals.user.storeId || undefined;
 	if (type === 'low-stock') {
 		const rawThreshold = parseInt(url.searchParams.get('threshold') || '10', 10);
-		const threshold = Number.isFinite(rawThreshold) && rawThreshold >= 0 ? Math.min(rawThreshold, 100000) : 10;
+		const threshold =
+			Number.isFinite(rawThreshold) && rawThreshold >= 0 ? Math.min(rawThreshold, 100000) : 10;
 		const batches = await inventoryService.getLowStockBatches(threshold, storeId);
 		return json(batches);
 	}

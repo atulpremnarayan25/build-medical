@@ -162,7 +162,7 @@
 	<div class="bezel-outer">
 		<div class="bezel-inner flex items-center gap-4 p-4">
 			<div
-				class="bg-accent-light text-accent flex h-12 w-12 items-center justify-center rounded-xl"
+				class="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-light text-accent"
 			>
 				<Radio size={24} />
 			</div>

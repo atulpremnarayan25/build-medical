@@ -76,11 +76,7 @@ export async function GET(event: RequestEvent) {
 		.from(salesTable)
 		.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
 		.where(
-			and(
-				eq(salesTable.storeId, storeId),
-				ne(salesTable.status, 'cancelled'),
-				...salesDateFilters
-			)
+			and(eq(salesTable.storeId, storeId), ne(salesTable.status, 'cancelled'), ...salesDateFilters)
 		)
 		.orderBy(desc(salesTable.createdAt));
 
@@ -103,11 +99,7 @@ export async function GET(event: RequestEvent) {
 		.innerJoin(salesTable, eq(saleItemsTable.saleId, salesTable.id))
 		.innerJoin(productsTable, eq(saleItemsTable.productId, productsTable.id))
 		.where(
-			and(
-				eq(salesTable.storeId, storeId),
-				ne(salesTable.status, 'cancelled'),
-				...salesDateFilters
-			)
+			and(eq(salesTable.storeId, storeId), ne(salesTable.status, 'cancelled'), ...salesDateFilters)
 		);
 
 	// Map items by saleId
@@ -194,7 +186,13 @@ export async function GET(event: RequestEvent) {
 	// B2B Slabs aggregation map (per line item so mixed-rate B2B invoices never collapse to maxRate)
 	const b2bSlabsMap = new Map<
 		number,
-		{ taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; totalPaise: number }
+		{
+			taxablePaise: number;
+			cgstPaise: number;
+			sgstPaise: number;
+			igstPaise: number;
+			totalPaise: number;
+		}
 	>();
 	for (const rate of [0, 5, 12, 18]) {
 		b2bSlabsMap.set(rate, {
@@ -622,7 +620,8 @@ export async function GET(event: RequestEvent) {
 
 		if (rtn.returnType === 'sales_return') {
 			const hasValidGstin = Boolean(rtn.customerGstin && rtn.customerGstin.trim().length === 15);
-			const isInterState = hasValidGstin && rtn.customerGstin!.trim().slice(0, 2) !== storeStateCode;
+			const isInterState =
+				hasValidGstin && rtn.customerGstin!.trim().slice(0, 2) !== storeStateCode;
 
 			for (const it of items) {
 				const r = Number(it.gstRate || 0);
@@ -648,7 +647,8 @@ export async function GET(event: RequestEvent) {
 			}
 
 			const noteNumber = `CN-${rtn.id.slice(0, 8).toUpperCase()}`;
-			const maxRate = items.length > 0 ? Math.max(...items.map((it) => Number(it.gstRate || 0))) : 12;
+			const maxRate =
+				items.length > 0 ? Math.max(...items.map((it) => Number(it.gstRate || 0))) : 12;
 
 			creditNotes.push({
 				id: rtn.id,
@@ -677,7 +677,8 @@ export async function GET(event: RequestEvent) {
 			cnTotalPaise += rtnTotalPaise;
 		} else if (rtn.returnType === 'purchase_return') {
 			const hasValidGstin = Boolean(rtn.supplierGstin && rtn.supplierGstin.trim().length >= 5);
-			const isInterState = hasValidGstin && rtn.supplierGstin!.trim().slice(0, 2) !== storeStateCode;
+			const isInterState =
+				hasValidGstin && rtn.supplierGstin!.trim().slice(0, 2) !== storeStateCode;
 
 			for (const it of items) {
 				const r = Number(it.gstRate || 0);
@@ -703,7 +704,8 @@ export async function GET(event: RequestEvent) {
 			}
 
 			const noteNumber = `DN-${rtn.id.slice(0, 8).toUpperCase()}`;
-			const maxRate = items.length > 0 ? Math.max(...items.map((it) => Number(it.gstRate || 0))) : 12;
+			const maxRate =
+				items.length > 0 ? Math.max(...items.map((it) => Number(it.gstRate || 0))) : 12;
 
 			debitNotes.push({
 				id: rtn.id,

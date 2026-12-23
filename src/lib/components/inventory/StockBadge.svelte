@@ -18,11 +18,7 @@
 	});
 
 	let variant: 'warning' | 'danger' | 'neutral' = $derived(
-		derivedStatus === 'healthy'
-			? 'neutral'
-			: derivedStatus === 'low-stock'
-				? 'warning'
-				: 'danger'
+		derivedStatus === 'healthy' ? 'neutral' : derivedStatus === 'low-stock' ? 'warning' : 'danger'
 	);
 
 	let statusLabel = $derived(

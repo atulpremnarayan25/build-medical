@@ -145,7 +145,9 @@
 			return;
 		}
 		try {
-			const res = await fetch(`/api/products?search=${encodeURIComponent(productSearchQuery.trim())}`);
+			const res = await fetch(
+				`/api/products?search=${encodeURIComponent(productSearchQuery.trim())}`
+			);
 			if (res.ok) {
 				const body = await res.json();
 				productResults = Array.isArray(body) ? body : body?.data || [];

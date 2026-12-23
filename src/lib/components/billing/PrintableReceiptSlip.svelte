@@ -162,9 +162,7 @@
 				</div>
 				<div class="flex justify-between font-semibold text-success">
 					<span>
-						{slip.partyType === 'customer'
-							? 'Current Payment Credit:'
-							: 'Current Payment Debit:'}
+						{slip.partyType === 'customer' ? 'Current Payment Credit:' : 'Current Payment Debit:'}
 					</span>
 					<span class="font-mono">- {formatCurrency(slip.amount)}</span>
 				</div>

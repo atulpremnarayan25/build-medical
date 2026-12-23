@@ -32,7 +32,10 @@ export function createProductService(repo: ProductRepository) {
 				return repo.getByBarcode(barcode, storeId);
 			}
 			const all = await repo.getAll();
-			return all.find((p) => p.barcode === barcode && (!storeId || (p as any).storeId === storeId)) || null;
+			return (
+				all.find((p) => p.barcode === barcode && (!storeId || (p as any).storeId === storeId)) ||
+				null
+			);
 		},
 
 		async getPaginatedProducts(opts: {
