@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { Loader2 } from '@lucide/svelte';
 
-	type ButtonVariant = 'primary' | 'royal' | 'teal' | 'mint' | 'secondary' | 'outline' | 'danger' | 'ghost';
+	type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
 	type ButtonSize = 'sm' | 'md' | 'lg';
 
 	interface ButtonProps {

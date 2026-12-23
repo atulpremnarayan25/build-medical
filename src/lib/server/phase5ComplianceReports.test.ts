@@ -55,6 +55,19 @@ describe('Phase 5: Statutory Compliance Reports (Schedule H1 Form 35, GSTR-1 & E
 			} else {
 				storeId = stores[0].id;
 			}
+
+			const [createdAdmin] = await db
+				.insert(usersTable)
+				.values({
+					storeId,
+					name: 'System Admin',
+					username: 'admin',
+					passwordHash: 'test-hash-not-used-directly',
+					role: 'owner_admin',
+					isActive: true
+				})
+				.returning();
+			adminUser = createdAdmin;
 		}
 
 		// 3. Ensure Alprazolam 0.25mg product exists with drugSchedule 'H1'
@@ -477,10 +490,11 @@ describe('Phase 5: Statutory Compliance Reports (Schedule H1 Form 35, GSTR-1 & E
 		// Debit notes (purchase returns) should be captured
 		expect(gstData.table9b.debitNotes.notes.length).toBeGreaterThanOrEqual(1);
 		expect(gstData.itcSummary.reversedItc.taxableAmount).toBeGreaterThan(0);
-		expect(
-			gstData.itcSummary.netItc.taxableAmount
-		).toBeCloseTo(
-			Math.max(0, gstData.itcSummary.grossItc.taxableAmount - gstData.itcSummary.reversedItc.taxableAmount),
+		expect(gstData.itcSummary.netItc.taxableAmount).toBeCloseTo(
+			Math.max(
+				0,
+				gstData.itcSummary.grossItc.taxableAmount - gstData.itcSummary.reversedItc.taxableAmount
+			),
 			2
 		);
 	});

@@ -35,7 +35,9 @@
 	const initialStatus = page.url.searchParams.get('status') || 'all';
 	let searchQuery = $state('');
 	let statusFilter = $state<string>(
-		['all', 'expired', 'near-expiry', 'low-stock', 'out-of-stock', 'healthy'].includes(initialStatus)
+		['all', 'expired', 'near-expiry', 'low-stock', 'out-of-stock', 'healthy'].includes(
+			initialStatus
+		)
 			? initialStatus
 			: 'all'
 	);
@@ -64,9 +66,7 @@
 			return diffDays >= 0 && diffDays <= 90;
 		}).length
 	);
-	let expiredBatches = $derived(
-		batches.filter((b) => daysUntilExpiry(b.expiryDate) < 0).length
-	);
+	let expiredBatches = $derived(batches.filter((b) => daysUntilExpiry(b.expiryDate) < 0).length);
 	let lowStockBatches = $derived(batches.filter((b) => b.quantity > 0 && b.quantity <= 10).length);
 
 	let totalStockValuation = $derived(
@@ -151,7 +151,7 @@
 	<title>Batch Inventory & FEFO Expiry Tracking - MedStock ERP</title>
 </svelte:head>
 
-<div class="space-y-5">
+<div class="space-y-4">
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
@@ -169,7 +169,7 @@
 				<Printer size={14} class="mr-1.5" />
 				<span>Print Audit Sheet</span>
 			</Button>
-			<Button variant="royal" size="sm" onclick={() => goto('/inventory/stock-adjustments/new')}>
+			<Button variant="primary" size="sm" onclick={() => goto('/inventory/stock-adjustments/new')}>
 				<SlidersHorizontal size={14} class="mr-1.5" />
 				<span>Stocktake & Adjustments (F2)</span>
 			</Button>
@@ -195,8 +195,6 @@
 				</div>
 				<div class="mt-1 text-[10px] text-text-muted">Inward stock items</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">{totalBatches}</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">Inward inventory</div>
 		</div>
 
 		<div class="bezel-outer">
@@ -216,8 +214,6 @@
 				</div>
 				<div class="mt-1 text-[10px] text-text-muted">&gt;90d expiry &gt;10 qty</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-emerald-600 tabular-nums">{healthyBatches}</div>
-			<div class="mt-1 text-xs text-emerald-600 font-medium">&gt;90d expiry &gt;10 qty</div>
 		</div>
 
 		<div class="bezel-outer">
@@ -237,8 +233,6 @@
 				</div>
 				<div class="mt-1 text-[10px] text-text-muted">&lt;90 days to expiry</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-amber-600 tabular-nums">{nearExpiryBatches}</div>
-			<div class="mt-1 text-xs text-amber-600 font-medium">&lt;90 days to expiry</div>
 		</div>
 
 		<div class="bezel-outer">
@@ -257,8 +251,6 @@
 				</div>
 				<div class="mt-1 text-[10px] text-text-muted">Return/disposal needed</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-rose-600 tabular-nums">{expiredBatches}</div>
-			<div class="mt-1 text-xs text-rose-600 font-medium">Return / Write-off</div>
 		</div>
 
 		<div class="bezel-outer col-span-2 sm:col-span-1">
@@ -278,8 +270,6 @@
 				</div>
 				<div class="mt-1 text-[10px] text-text-muted">MRP: ₹{totalMrpValuation.toFixed(0)}</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-teal-700 tabular-nums">₹{totalStockValuation.toFixed(0)}</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">MRP: ₹{totalMrpValuation.toFixed(0)}</div>
 		</div>
 	</div>
 
@@ -351,15 +341,15 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by product name, batch code, or supplier..."
-				class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Status Filter -->
 			<select
 				bind:value={statusFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Batches ({totalBatches})</option>
 				<option value="healthy">Healthy Stock ({healthyBatches})</option>
@@ -372,7 +362,7 @@
 			<!-- Sort Order -->
 			<select
 				bind:value={sortBy}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="expiry_asc">Expiry (Earliest / FEFO First)</option>
 				<option value="expiry_desc">Expiry (Latest First)</option>

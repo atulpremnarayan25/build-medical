@@ -80,64 +80,64 @@
 		</h3>
 		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 			<div>
-				<label for="p-name" class="mb-1.5 block text-xs font-medium text-text-secondary"
-					>Name *</label
+				<label for="p-name" class="mb-1 block text-xs font-medium text-text-secondary"
+					>Trade / Product Name *</label
 				>
 				<input
 					id="p-name"
 					type="text"
 					bind:value={formData.name}
 					required
-					placeholder="e.g. Augmentin 625 Duo"
-					class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none transition-colors"
+					placeholder="e.g. Augmentin 625mg Duo Tab"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 				{#if errors.name}<p class="mt-1 text-[11px] text-danger">{errors.name}</p>{/if}
 			</div>
 
 			<div>
-				<label for="p-generic" class="mb-1.5 block text-xs font-medium text-text-secondary"
-					>Generic Name</label
+				<label for="p-generic" class="mb-1 block text-xs font-medium text-text-secondary"
+					>Generic Composition</label
 				>
 				<input
 					id="p-generic"
 					type="text"
 					bind:value={formData.genericName}
-					placeholder="e.g. Amoxycillin + Clavulanic Acid"
-					class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none transition-colors"
+					placeholder="e.g. Amoxycillin (500mg) + Clavulanic Acid (125mg)"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
 			<div>
-				<label for="p-mfg" class="mb-1.5 block text-xs font-medium text-text-secondary"
-					>Manufacturer</label
+				<label for="p-mfg" class="mb-1 block text-xs font-medium text-text-secondary"
+					>Manufacturer / Marketer</label
 				>
 				<input
 					id="p-mfg"
 					type="text"
 					bind:value={formData.manufacturer}
-					placeholder="e.g. GSK"
-					class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none transition-colors"
+					placeholder="e.g. GlaxoSmithKline Pharmaceuticals"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
 			<div>
-				<label for="p-cat" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-cat" class="mb-1 block text-xs font-medium text-text-secondary"
 					>Category</label
 				>
 				<input
 					id="p-cat"
 					type="text"
 					bind:value={formData.category}
-					placeholder="e.g. Antibiotics"
-					class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none transition-colors"
+					placeholder="e.g. Antibiotics / Tablets"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 		</div>
 
-		<!-- Schedule & Pack Size (Statutory & ERP compliance) -->
-		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 pt-3 border-t border-border/40">
+		<!-- Schedule & Pack Size -->
+		<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
 			<div>
-				<label for="p-pack" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-pack" class="mb-1 block text-xs font-medium text-text-secondary"
 					>Pack Size (Units/Strip per Box)</label
 				>
 				<input
@@ -150,7 +150,7 @@
 			</div>
 
 			<div>
-				<label for="p-sched" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-sched" class="mb-1 block text-xs font-medium text-text-secondary"
 					>Drug Schedule (Statutory Classification)</label
 				>
 				<select
@@ -177,7 +177,7 @@
 		</h3>
 		<div class="grid grid-cols-1 gap-3 md:grid-cols-3">
 			<div>
-				<label for="p-mrp" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-mrp" class="mb-1 block text-xs font-medium text-text-secondary"
 					>MRP (₹) *</label
 				>
 				<input
@@ -191,7 +191,7 @@
 				{#if errors.mrp}<p class="mt-1 text-[11px] text-danger">{errors.mrp}</p>{/if}
 			</div>
 			<div>
-				<label for="p-srate" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-srate" class="mb-1 block text-xs font-medium text-text-secondary"
 					>Selling Rate (₹)</label
 				>
 				<input
@@ -204,7 +204,7 @@
 				/>
 			</div>
 			<div>
-				<label for="p-prate" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-prate" class="mb-1 block text-xs font-medium text-text-secondary"
 					>Purchase Rate (₹)</label
 				>
 				<input
@@ -218,7 +218,7 @@
 			</div>
 
 			<div>
-				<label for="p-gst" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-gst" class="mb-1 block text-xs font-medium text-text-secondary"
 					>GST Rate (%)</label
 				>
 				<input
@@ -231,7 +231,7 @@
 				/>
 			</div>
 			<div>
-				<label for="p-hsn" class="mb-1.5 block text-xs font-medium text-text-secondary"
+				<label for="p-hsn" class="mb-1 block text-xs font-medium text-text-secondary"
 					>HSN Code</label
 				>
 				<input
@@ -239,7 +239,7 @@
 					type="text"
 					bind:value={formData.hsn}
 					placeholder="3004"
-					class="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none transition-colors"
+					class="w-full rounded-md border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 				/>
 			</div>
 
@@ -249,9 +249,9 @@
 						id="p-active"
 						type="checkbox"
 						bind:checked={formData.active}
-						class="h-4 w-4 rounded border-border text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
+						class="h-4 w-4 rounded border-border text-accent focus:ring-accent focus:ring-offset-0"
 					/>
-					<span>Active</span>
+					<span>Active Product</span>
 				</label>
 			</div>
 		</div>

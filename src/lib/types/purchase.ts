@@ -61,10 +61,18 @@ export type CreatePurchaseItemInput = Omit<
 
 export type CreatePurchaseInput = Omit<
 	Purchase,
-	'id' | 'createdAt' | 'updatedAt' | 'items' | 'paidAmount' | 'dueAmount' | 'paymentStatus'
+	| 'id'
+	| 'createdAt'
+	| 'updatedAt'
+	| 'createdBy'
+	| 'items'
+	| 'paidAmount'
+	| 'dueAmount'
+	| 'paymentStatus'
 > & {
 	items: CreatePurchaseItemInput[];
 	paidAmount?: number;
 	dueAmount?: number;
 	paymentStatus?: PaymentStatus;
+	createdBy?: string;
 };

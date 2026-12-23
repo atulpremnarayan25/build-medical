@@ -110,7 +110,7 @@
 	}
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4">
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
@@ -128,7 +128,7 @@
 	</div>
 
 	<!-- Executive KPI Cards -->
-	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<!-- Total Revenue -->
 		<div class="bezel-outer">
 			<div class="bezel-inner p-4">
@@ -223,16 +223,22 @@
 
 	<!-- Online Orders Notification Banner -->
 	{#if onlineOrdersCount > 0}
-		<div class="flex items-center justify-between rounded-xl border border-warning/40 bg-warning-light/30 px-4 py-2.5 text-xs text-warning shadow-2xs">
+		<div
+			class="flex items-center justify-between rounded-xl border border-warning/40 bg-warning-light/30 px-4 py-2.5 text-xs text-warning shadow-2xs"
+		>
 			<div class="flex items-center gap-2 font-semibold">
-				<ShoppingBag size={16} class="text-warning animate-bounce" />
-				<span>{onlineOrdersCount} incoming online storefront {onlineOrdersCount === 1 ? 'order' : 'orders'} pending counter fulfillment</span>
+				<ShoppingBag size={16} class="animate-bounce text-warning" />
+				<span
+					>{onlineOrdersCount} incoming online storefront {onlineOrdersCount === 1
+						? 'order'
+						: 'orders'} pending counter fulfillment</span
+				>
 			</div>
 			<button
 				onclick={() => {
 					statusFilter = 'online_pending';
 				}}
-				class="font-bold underline text-warning hover:opacity-80 cursor-pointer"
+				class="cursor-pointer font-bold text-warning underline hover:opacity-80"
 			>
 				Filter Online Orders &rarr;
 			</button>
@@ -241,7 +247,7 @@
 
 	<!-- Filters & Quick Search Toolbar -->
 	<div
-		class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+		class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
 	>
 		<div class="relative w-full sm:max-w-md">
 			<div
@@ -253,15 +259,15 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by invoice number, customer, doctor..."
-				class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Payment Status Filter -->
 			<select
 				bind:value={statusFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Payment Statuses</option>
 				{#if onlineOrdersCount > 0}
@@ -275,7 +281,7 @@
 			<!-- Sale Type Filter -->
 			<select
 				bind:value={saleTypeFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Sale Types</option>
 				<option value="retail">Retail (B2C)</option>

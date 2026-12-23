@@ -32,7 +32,9 @@
 	// Metrics (exclude cancelled purchases from monetary totals)
 	let activePurchases = $derived(purchases.filter((p) => p.status !== 'cancelled'));
 	let totalPurchasesCount = $derived(activePurchases.length);
-	let totalPurchasesAmount = $derived(activePurchases.reduce((acc, p) => acc + (p.grandTotal || 0), 0));
+	let totalPurchasesAmount = $derived(
+		activePurchases.reduce((acc, p) => acc + (p.grandTotal || 0), 0)
+	);
 	let totalPayablesDue = $derived(
 		activePurchases
 			.filter((p) => p.paymentStatus !== 'paid')
@@ -87,7 +89,7 @@
 	});
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4">
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
@@ -97,7 +99,12 @@
 			</p>
 		</div>
 		<div class="flex items-center gap-2">
-			<Button variant="primary" size="sm" aria-label="New Purchase" onclick={() => goto('/purchases/new')}>
+			<Button
+				variant="primary"
+				size="sm"
+				aria-label="New Purchase"
+				onclick={() => goto('/purchases/new')}
+			>
 				<Plus size={14} class="mr-1" />
 				<span>+ Inward GRN (Purchase)</span>
 			</Button>
@@ -122,7 +129,6 @@
 				</div>
 				<div class="mt-1 text-[11px] text-text-muted">Verified goods received notes</div>
 			</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">Gross inward batch cost</div>
 		</div>
 
 		<!-- Total Volume -->
@@ -189,21 +195,6 @@
 				</div>
 				<div class="mt-1 text-[11px] text-text-muted">Batches active in stock</div>
 			</div>
-			<div class="mt-1 text-xs text-amber-600 font-medium">Due to medicine distributors</div>
-		</div>
-
-		<!-- Stocked GRNs -->
-		<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:shadow-md transition-shadow">
-			<div class="flex items-center justify-between">
-				<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stocked GRNs</span>
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-					<CheckCircle2 size={18} />
-				</div>
-			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-emerald-600 tabular-nums">
-				{confirmedCount}
-			</div>
-			<div class="mt-1 text-xs text-emerald-600 font-medium">Batches received in stock</div>
 		</div>
 	</div>
 
@@ -221,15 +212,15 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by supplier bill no., distributor name, notes..."
-				class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Payment Status Filter -->
 			<select
 				bind:value={paymentFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Payment Statuses</option>
 				<option value="paid">Paid</option>
@@ -240,7 +231,7 @@
 			<!-- GRN Status Filter -->
 			<select
 				bind:value={statusFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All GRN Statuses</option>
 				<option value="confirmed">Confirmed (Stock Inwarded)</option>

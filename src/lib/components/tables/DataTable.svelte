@@ -41,7 +41,7 @@
 				{/each}
 			</tr>
 		</thead>
-		<tbody class="divide-y divide-slate-100">
+		<tbody class="divide-y divide-border-subtle">
 			{#if items.length === 0}
 				<tr>
 					<td colspan={columns.length} class="px-4 py-8 text-center text-text-muted">

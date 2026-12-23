@@ -1,4 +1,3 @@
-import { dev } from '$app/environment';
 import type { Actions, PageServerLoad } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
@@ -67,7 +66,7 @@ export const actions: Actions = {
 			return fail(400, { error: 'Invalid username or password' });
 		}
 
-		let clientIp = 'local';
+		let clientIp: string;
 		try {
 			clientIp = getClientAddress();
 		} catch {
@@ -105,9 +104,11 @@ export const actions: Actions = {
 
 		const sessionId = await createSession(user.id);
 
+		const requestProtocol =
+			url?.protocol ?? (request?.url ? new URL(request.url, 'http://localhost').protocol : '');
 		const isSecure =
-			url.protocol === 'https:' ||
-			request.headers.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
+			requestProtocol === 'https:' ||
+			request?.headers?.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
 			process.env.COOKIE_SECURE === 'true';
 
 		cookies.set('sessionId', sessionId, {

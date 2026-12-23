@@ -68,7 +68,7 @@
 	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Light Mode Tokens */
+/* Light Mode Tokens (Default) */
 :root {
 	--surface: #ffffff;
 	--surface-secondary: #f8fafc;
@@ -84,14 +84,7 @@
 
 	--accent: #0d9488;
 	--accent-hover: #0f766e;
-	--accent-light: #f0fdfa;
-
-	--royal: #1d4ed8;
-	--royal-hover: #1e40af;
-	--royal-light: #eff6ff;
-
-	--mint: #2dd4bf;
-	--mint-light: #f0fdfa;
+	--accent-light: #ccfbf1;
 
 	--success: #15803d;
 	--success-light: #dcfce7;

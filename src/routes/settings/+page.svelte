@@ -320,9 +320,9 @@
 	subtitle="Manage store profile, team access, and invoice preferences"
 />
 
-<div class="mt-4 flex flex-col gap-6 lg:flex-row">
+<div class="mt-6 flex flex-col gap-6 lg:flex-row">
 	<!-- Sidebar Tabs -->
-	<div class="w-full shrink-0 space-y-1.5 lg:w-64">
+	<div class="w-full shrink-0 space-y-1 lg:w-64">
 		<button
 			class="pressable flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-colors {activeTab ===
 			'profile'
@@ -331,7 +331,7 @@
 			onclick={() => setTab('profile')}
 		>
 			<Building2 size={16} />
-			<span>Store Profile</span>
+			Store Profile
 		</button>
 		<button
 			class="pressable flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-colors {activeTab ===
@@ -341,7 +341,7 @@
 			onclick={() => setTab('users')}
 		>
 			<Users size={16} />
-			<span>User Management</span>
+			User Management
 		</button>
 		<button
 			class="pressable flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-colors {activeTab ===
@@ -351,7 +351,7 @@
 			onclick={() => setTab('invoice')}
 		>
 			<FileText size={16} />
-			<span>Invoice Settings</span>
+			Invoice Settings
 		</button>
 		<button
 			class="pressable flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-colors {activeTab ===
@@ -408,11 +408,11 @@
 								/>
 							</div>
 
-							<div class="sm:col-span-2 rounded-lg border border-accent/20 bg-accent-light/10 p-3.5 space-y-2">
+							<div
+								class="space-y-2 rounded-lg border border-accent/20 bg-accent-light/10 p-3.5 sm:col-span-2"
+							>
 								<div class="flex items-center justify-between">
-									<label
-										for="set-biz-slug"
-										class="block text-xs font-bold text-accent"
+									<label for="set-biz-slug" class="block text-xs font-bold text-accent"
 										>Public E-Commerce Storefront Slug</label
 									>
 									{#if storeProfile.slug}
@@ -429,7 +429,7 @@
 									{/if}
 								</div>
 								<div class="flex items-center gap-2">
-									<span class="text-xs font-mono text-text-muted select-none">/shop/</span>
+									<span class="font-mono text-xs text-text-muted select-none">/shop/</span>
 									<input
 										id="set-biz-slug"
 										type="text"
@@ -439,7 +439,8 @@
 									/>
 								</div>
 								<p class="text-[11px] text-text-muted">
-									Your customers can browse live products and place orders at this unique web address.
+									Your customers can browse live products and place orders at this unique web
+									address.
 								</p>
 							</div>
 

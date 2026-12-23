@@ -14,3 +14,4 @@ export { default as Card } from './Card.svelte';
 export { default as DateRangePicker } from './DateRangePicker.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as ThemeToggle } from './ThemeToggle.svelte';
+export { default as GlobalSearch } from './GlobalSearch.svelte';

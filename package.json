@@ -5,6 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
+		"db:migrate": "tsx scripts/migrate-pg.ts",
 		"start:store": "bash scripts/start-store-server.sh",
 		"backup": "tsx scripts/backup.ts",
 		"restore": "tsx scripts/restore.ts",

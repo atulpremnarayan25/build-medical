@@ -1,45 +1,31 @@
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import fs from 'fs';
 import path from 'path';
+import { applyPgliteMigrations } from '../src/lib/server/db/pgliteMigrations.js';
 
-export async function runMigrations() {
-	const dataDir = path.resolve(process.cwd(), 'data/pglite');
+export async function runMigrations(): Promise<void> {
+	const dataDir = path.resolve(process.cwd(), process.env.PGLITE_DATA_DIR || 'data/pglite');
 	if (!fs.existsSync(dataDir)) {
 		fs.mkdirSync(dataDir, { recursive: true });
 	}
 
-	const client = new PGlite(dataDir);
-	const migrationsDir = path.resolve(process.cwd(), 'migrations-pg');
-	const files = fs
-		.readdirSync(migrationsDir)
-		.filter((f) => f.endsWith('.sql'))
-		.sort();
+	const client = await PGlite.create({
+		dataDir,
+		extensions: { pg_trgm }
+	});
 
-	console.log(`Running PostgreSQL migrations on PGlite (${files.length} files)...`);
-
-	for (const file of files) {
-		const filePath = path.join(migrationsDir, file);
-		const sqlContent = fs.readFileSync(filePath, 'utf-8');
-		const statements = sqlContent.split('--> statement-breakpoint');
-		for (const stmt of statements) {
-			const s = stmt.trim();
-			if (s && !s.startsWith('--')) {
-				try {
-					await client.exec(s);
-				} catch (err: any) {
-					// Ignore already exists / extension errors
-					if (!err.message?.includes('already exists') && !err.message?.includes('extension "pg_trgm"')) {
-						console.warn(`Migration notice [${file}]:`, err.message);
-					}
-				}
-			}
-		}
+	try {
+		await applyPgliteMigrations(client, { silent: false });
+		console.log('PostgreSQL migrations on PGlite completed successfully.');
+	} finally {
+		await client.close();
 	}
-
-	console.log('PostgreSQL migrations completed successfully!');
-	await client.close();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-	runMigrations().catch(console.error);
+	runMigrations().catch((err) => {
+		console.error('Migration failed:', err);
+		process.exit(1);
+	});
 }

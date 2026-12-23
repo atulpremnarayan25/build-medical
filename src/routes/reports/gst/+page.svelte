@@ -174,9 +174,24 @@
 			};
 		};
 		itcSummary?: {
-			grossItc: { taxableAmount: number; cgstAmount: number; sgstAmount: number; totalAmount: number };
-			reversedItc: { taxableAmount: number; cgstAmount: number; sgstAmount: number; totalAmount: number };
-			netItc: { taxableAmount: number; cgstAmount: number; sgstAmount: number; totalAmount: number };
+			grossItc: {
+				taxableAmount: number;
+				cgstAmount: number;
+				sgstAmount: number;
+				totalAmount: number;
+			};
+			reversedItc: {
+				taxableAmount: number;
+				cgstAmount: number;
+				sgstAmount: number;
+				totalAmount: number;
+			};
+			netItc: {
+				taxableAmount: number;
+				cgstAmount: number;
+				sgstAmount: number;
+				totalAmount: number;
+			};
 		};
 	}
 
@@ -250,7 +265,16 @@
 
 	// Verification check: B2B + B2C = Total Sales
 	let tieOutCheck = $derived.by(() => {
-		if (!data) return { ok: true, diffTaxable: 0, diffGst: 0, diffTotal: 0, sumTaxable: 0, sumGst: 0, sumTot: 0 };
+		if (!data)
+			return {
+				ok: true,
+				diffTaxable: 0,
+				diffGst: 0,
+				diffTotal: 0,
+				sumTaxable: 0,
+				sumGst: 0,
+				sumTot: 0
+			};
 		const b2bTaxable = data.b2b.summary.taxableAmount;
 		const b2cTaxable = data.b2c.summary.taxableAmount;
 		const sumTaxable = Number((b2bTaxable + b2cTaxable).toFixed(2));
@@ -654,7 +678,7 @@
 
 	<!-- Statutory B2B vs B2C Rupee Tie-Out Banner -->
 	{#if data}
-		{@const check = tieOutCheck()}
+		{@const check = tieOutCheck}
 		<div
 			class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-xs shadow-2xs {check.ok
 				? 'border-success/30 bg-success/10 text-text-primary'
@@ -773,7 +797,10 @@
 			onclick={() => (activeTab = 'table9b')}
 		>
 			<FileSpreadsheet size={13} />
-			<span>Table 9B: Credit / Debit Notes ({((data?.table9b?.creditNotes?.summary?.noteCount || 0) + (data?.table9b?.debitNotes?.summary?.noteCount || 0))})</span>
+			<span
+				>Table 9B: Credit / Debit Notes ({(data?.table9b?.creditNotes?.summary?.noteCount || 0) +
+					(data?.table9b?.debitNotes?.summary?.noteCount || 0)})</span
+			>
 		</button>
 	</div>
 
@@ -1176,141 +1203,203 @@
 					</table>
 				</div>
 			</div>
-			{:else if activeTab === 'table9b'}
-				<div class="space-y-4">
-					<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-						<div>
-							<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
-								Table 9B: Credit &amp; Debit Notes (CDNR / CDNUR &amp; Supplier Notes)
-							</h3>
-							<p class="text-[11px] text-text-muted">
-								Sales returns issued to customers and purchase returns issued to suppliers for statutory reconciliation
-							</p>
-						</div>
-						<Button variant="secondary" size="sm" onclick={exportTable9bCsv}>
-							<Download size={14} class="mr-1.5" />
-							Export Table 9B CSV
-						</Button>
+		{:else if activeTab === 'table9b'}
+			<div class="space-y-4">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+					<div>
+						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
+							Table 9B: Credit &amp; Debit Notes (CDNR / CDNUR &amp; Supplier Notes)
+						</h3>
+						<p class="text-[11px] text-text-muted">
+							Sales returns issued to customers and purchase returns issued to suppliers for
+							statutory reconciliation
+						</p>
 					</div>
+					<Button variant="secondary" size="sm" onclick={exportTable9bCsv}>
+						<Download size={14} class="mr-1.5" />
+						Export Table 9B CSV
+					</Button>
+				</div>
 
-					<!-- SECTION 1: CREDIT NOTES (Sales Returns) -->
-					<div class="space-y-2">
-						<div class="flex items-center justify-between">
-							<div class="flex items-center gap-2">
-								<span class="rounded bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">Credit Notes</span>
-								<span class="text-xs text-text-secondary">Customer Sales Returns ({data.table9b?.creditNotes?.summary?.noteCount || 0} notes)</span>
-							</div>
-							<div class="text-xs font-mono text-text-secondary">
-								Total Value: <span class="font-bold text-text-primary">{formatCurrency(data.table9b?.creditNotes?.summary?.totalAmount || 0)}</span> |
-								Tax: <span class="font-bold text-accent">{formatCurrency(data.table9b?.creditNotes?.summary?.gstAmount || 0)}</span>
-							</div>
+				<!-- SECTION 1: CREDIT NOTES (Sales Returns) -->
+				<div class="space-y-2">
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-2">
+							<span class="rounded bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent"
+								>Credit Notes</span
+							>
+							<span class="text-xs text-text-secondary"
+								>Customer Sales Returns ({data.table9b?.creditNotes?.summary?.noteCount || 0} notes)</span
+							>
 						</div>
-
-						<div class="max-h-[calc(100vh-32rem)] overflow-x-auto overflow-y-auto rounded-xl border border-border bg-surface shadow-2xs">
-							<table class="w-full text-left text-xs">
-								<thead class="sticky top-0 z-10 border-b border-border bg-surface-secondary text-[10px] font-bold tracking-wider text-text-muted uppercase shadow-xs">
-									<tr>
-										<th class="px-3 py-2.5">Note #</th>
-										<th class="px-3 py-2.5">Date</th>
-										<th class="px-3 py-2.5">Original Invoice</th>
-										<th class="px-3 py-2.5">Recipient / Customer</th>
-										<th class="px-3 py-2.5">GSTIN</th>
-										<th class="px-3 py-2.5">Type</th>
-										<th class="px-3 py-2.5 text-right">Taxable (₹)</th>
-										<th class="px-3 py-2.5 text-right">CGST (₹)</th>
-										<th class="px-3 py-2.5 text-right">SGST (₹)</th>
-										<th class="px-3 py-2.5 text-right">Total (₹)</th>
-									</tr>
-								</thead>
-								<tbody class="divide-y divide-border">
-									{#if !data.table9b || data.table9b.creditNotes.notes.length === 0}
-										<tr>
-											<td colspan="10" class="px-3 py-6 text-center text-text-muted">
-												No credit notes (sales returns) recorded for this period.
-											</td>
-										</tr>
-									{:else}
-										{#each data.table9b.creditNotes.notes as note}
-											<tr class="font-sans transition-colors hover:bg-surface-hover">
-												<td class="px-3 py-2 font-mono font-bold text-accent">{note.noteNumber}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{formatDate(note.date)}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{note.originalInvoiceNumber}</td>
-												<td class="px-3 py-2 text-text-primary">{note.recipientName}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{note.recipientGstin || 'Unregistered'}</td>
-												<td class="px-3 py-2">
-													<span class="rounded px-1.5 py-0.5 text-[10px] font-semibold {note.isRegistered ? 'bg-accent-light text-accent' : 'bg-surface-secondary text-text-muted'}">
-														{note.noteType}
-													</span>
-												</td>
-												<td class="px-3 py-2 text-right font-mono text-text-primary tabular-nums">{formatCurrency(note.taxableAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums">{formatCurrency(note.cgstAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums">{formatCurrency(note.sgstAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono font-bold text-text-primary tabular-nums">{formatCurrency(note.totalAmount)}</td>
-											</tr>
-										{/each}
-									{/if}
-								</tbody>
-							</table>
+						<div class="font-mono text-xs text-text-secondary">
+							Total Value: <span class="font-bold text-text-primary"
+								>{formatCurrency(data.table9b?.creditNotes?.summary?.totalAmount || 0)}</span
+							>
+							| Tax:
+							<span class="font-bold text-accent"
+								>{formatCurrency(data.table9b?.creditNotes?.summary?.gstAmount || 0)}</span
+							>
 						</div>
 					</div>
 
-					<!-- SECTION 2: DEBIT NOTES (Purchase Returns) -->
-					<div class="space-y-2 pt-2">
-						<div class="flex items-center justify-between">
-							<div class="flex items-center gap-2">
-								<span class="rounded bg-warning/10 px-2 py-0.5 text-xs font-bold text-warning">Debit Notes</span>
-								<span class="text-xs text-text-secondary">Supplier Purchase Returns ({data.table9b?.debitNotes?.summary?.noteCount || 0} notes)</span>
-							</div>
-							<div class="text-xs font-mono text-text-secondary">
-								Total Value: <span class="font-bold text-text-primary">{formatCurrency(data.table9b?.debitNotes?.summary?.totalAmount || 0)}</span> |
-								ITC Reversed: <span class="font-bold text-warning">{formatCurrency(data.table9b?.debitNotes?.summary?.gstAmount || 0)}</span>
-							</div>
-						</div>
-
-						<div class="max-h-[calc(100vh-32rem)] overflow-x-auto overflow-y-auto rounded-xl border border-border bg-surface shadow-2xs">
-							<table class="w-full text-left text-xs">
-								<thead class="sticky top-0 z-10 border-b border-border bg-surface-secondary text-[10px] font-bold tracking-wider text-text-muted uppercase shadow-xs">
+					<div
+						class="max-h-[calc(100vh-32rem)] overflow-x-auto overflow-y-auto rounded-xl border border-border bg-surface shadow-2xs"
+					>
+						<table class="w-full text-left text-xs">
+							<thead
+								class="sticky top-0 z-10 border-b border-border bg-surface-secondary text-[10px] font-bold tracking-wider text-text-muted uppercase shadow-xs"
+							>
+								<tr>
+									<th class="px-3 py-2.5">Note #</th>
+									<th class="px-3 py-2.5">Date</th>
+									<th class="px-3 py-2.5">Original Invoice</th>
+									<th class="px-3 py-2.5">Recipient / Customer</th>
+									<th class="px-3 py-2.5">GSTIN</th>
+									<th class="px-3 py-2.5">Type</th>
+									<th class="px-3 py-2.5 text-right">Taxable (₹)</th>
+									<th class="px-3 py-2.5 text-right">CGST (₹)</th>
+									<th class="px-3 py-2.5 text-right">SGST (₹)</th>
+									<th class="px-3 py-2.5 text-right">Total (₹)</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-border">
+								{#if !data.table9b || data.table9b.creditNotes.notes.length === 0}
 									<tr>
-										<th class="px-3 py-2.5">Note #</th>
-										<th class="px-3 py-2.5">Date</th>
-										<th class="px-3 py-2.5">Original Bill Ref</th>
-										<th class="px-3 py-2.5">Supplier</th>
-										<th class="px-3 py-2.5">Supplier GSTIN</th>
-										<th class="px-3 py-2.5">Reason</th>
-										<th class="px-3 py-2.5 text-right">Taxable (₹)</th>
-										<th class="px-3 py-2.5 text-right">Input CGST Rev (₹)</th>
-										<th class="px-3 py-2.5 text-right">Input SGST Rev (₹)</th>
-										<th class="px-3 py-2.5 text-right">Total Debit (₹)</th>
+										<td colspan="10" class="px-3 py-6 text-center text-text-muted">
+											No credit notes (sales returns) recorded for this period.
+										</td>
 									</tr>
-								</thead>
-								<tbody class="divide-y divide-border">
-									{#if !data.table9b || data.table9b.debitNotes.notes.length === 0}
-										<tr>
-											<td colspan="10" class="px-3 py-6 text-center text-text-muted">
-												No debit notes (purchase returns) recorded for this period.
+								{:else}
+									{#each data.table9b.creditNotes.notes as note}
+										<tr class="font-sans transition-colors hover:bg-surface-hover">
+											<td class="px-3 py-2 font-mono font-bold text-accent">{note.noteNumber}</td>
+											<td class="px-3 py-2 font-mono text-text-secondary"
+												>{formatDate(note.date)}</td
+											>
+											<td class="px-3 py-2 font-mono text-text-secondary"
+												>{note.originalInvoiceNumber}</td
+											>
+											<td class="px-3 py-2 text-text-primary">{note.recipientName}</td>
+											<td class="px-3 py-2 font-mono text-text-secondary"
+												>{note.recipientGstin || 'Unregistered'}</td
+											>
+											<td class="px-3 py-2">
+												<span
+													class="rounded px-1.5 py-0.5 text-[10px] font-semibold {note.isRegistered
+														? 'bg-accent-light text-accent'
+														: 'bg-surface-secondary text-text-muted'}"
+												>
+													{note.noteType}
+												</span>
 											</td>
+											<td class="px-3 py-2 text-right font-mono text-text-primary tabular-nums"
+												>{formatCurrency(note.taxableAmount)}</td
+											>
+											<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums"
+												>{formatCurrency(note.cgstAmount)}</td
+											>
+											<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums"
+												>{formatCurrency(note.sgstAmount)}</td
+											>
+											<td
+												class="px-3 py-2 text-right font-mono font-bold text-text-primary tabular-nums"
+												>{formatCurrency(note.totalAmount)}</td
+											>
 										</tr>
-									{:else}
-										{#each data.table9b.debitNotes.notes as note}
-											<tr class="font-sans transition-colors hover:bg-surface-hover">
-												<td class="px-3 py-2 font-mono font-bold text-warning">{note.noteNumber}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{formatDate(note.date)}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{note.originalBillRef}</td>
-												<td class="px-3 py-2 text-text-primary">{note.supplierName}</td>
-												<td class="px-3 py-2 font-mono text-text-secondary">{note.supplierGstin || 'Unregistered'}</td>
-												<td class="px-3 py-2 text-text-secondary">{note.reason || 'Return to vendor'}</td>
-												<td class="px-3 py-2 text-right font-mono text-text-primary tabular-nums">{formatCurrency(note.taxableAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono text-warning tabular-nums">{formatCurrency(note.cgstAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono text-warning tabular-nums">{formatCurrency(note.sgstAmount)}</td>
-												<td class="px-3 py-2 text-right font-mono font-bold text-text-primary tabular-nums">{formatCurrency(note.totalAmount)}</td>
-											</tr>
-										{/each}
-									{/if}
-								</tbody>
-							</table>
-						</div>
+									{/each}
+								{/if}
+							</tbody>
+						</table>
 					</div>
 				</div>
+
+				<!-- SECTION 2: DEBIT NOTES (Purchase Returns) -->
+				<div class="space-y-2 pt-2">
+					<div class="flex items-center justify-between">
+						<div class="flex items-center gap-2">
+							<span class="rounded bg-warning/10 px-2 py-0.5 text-xs font-bold text-warning"
+								>Debit Notes</span
+							>
+							<span class="text-xs text-text-secondary"
+								>Supplier Purchase Returns ({data.table9b?.debitNotes?.summary?.noteCount || 0} notes)</span
+							>
+						</div>
+						<div class="font-mono text-xs text-text-secondary">
+							Total Value: <span class="font-bold text-text-primary"
+								>{formatCurrency(data.table9b?.debitNotes?.summary?.totalAmount || 0)}</span
+							>
+							| ITC Reversed:
+							<span class="font-bold text-warning"
+								>{formatCurrency(data.table9b?.debitNotes?.summary?.gstAmount || 0)}</span
+							>
+						</div>
+					</div>
+
+					<div
+						class="max-h-[calc(100vh-32rem)] overflow-x-auto overflow-y-auto rounded-xl border border-border bg-surface shadow-2xs"
+					>
+						<table class="w-full text-left text-xs">
+							<thead
+								class="sticky top-0 z-10 border-b border-border bg-surface-secondary text-[10px] font-bold tracking-wider text-text-muted uppercase shadow-xs"
+							>
+								<tr>
+									<th class="px-3 py-2.5">Note #</th>
+									<th class="px-3 py-2.5">Date</th>
+									<th class="px-3 py-2.5">Original Bill Ref</th>
+									<th class="px-3 py-2.5">Supplier</th>
+									<th class="px-3 py-2.5">Supplier GSTIN</th>
+									<th class="px-3 py-2.5">Reason</th>
+									<th class="px-3 py-2.5 text-right">Taxable (₹)</th>
+									<th class="px-3 py-2.5 text-right">Input CGST Rev (₹)</th>
+									<th class="px-3 py-2.5 text-right">Input SGST Rev (₹)</th>
+									<th class="px-3 py-2.5 text-right">Total Debit (₹)</th>
+								</tr>
+							</thead>
+							<tbody class="divide-y divide-border">
+								{#if !data.table9b || data.table9b.debitNotes.notes.length === 0}
+									<tr>
+										<td colspan="10" class="px-3 py-6 text-center text-text-muted">
+											No debit notes (purchase returns) recorded for this period.
+										</td>
+									</tr>
+								{:else}
+									{#each data.table9b.debitNotes.notes as note}
+										<tr class="font-sans transition-colors hover:bg-surface-hover">
+											<td class="px-3 py-2 font-mono font-bold text-warning">{note.noteNumber}</td>
+											<td class="px-3 py-2 font-mono text-text-secondary"
+												>{formatDate(note.date)}</td
+											>
+											<td class="px-3 py-2 font-mono text-text-secondary">{note.originalBillRef}</td
+											>
+											<td class="px-3 py-2 text-text-primary">{note.supplierName}</td>
+											<td class="px-3 py-2 font-mono text-text-secondary"
+												>{note.supplierGstin || 'Unregistered'}</td
+											>
+											<td class="px-3 py-2 text-text-secondary"
+												>{note.reason || 'Return to vendor'}</td
+											>
+											<td class="px-3 py-2 text-right font-mono text-text-primary tabular-nums"
+												>{formatCurrency(note.taxableAmount)}</td
+											>
+											<td class="px-3 py-2 text-right font-mono text-warning tabular-nums"
+												>{formatCurrency(note.cgstAmount)}</td
+											>
+											<td class="px-3 py-2 text-right font-mono text-warning tabular-nums"
+												>{formatCurrency(note.sgstAmount)}</td
+											>
+											<td
+												class="px-3 py-2 text-right font-mono font-bold text-text-primary tabular-nums"
+												>{formatCurrency(note.totalAmount)}</td
+											>
+										</tr>
+									{/each}
+								{/if}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
 
 			<!-- TAB 3: TABLE 7 B2C SLABS -->
 		{:else if activeTab === 'b2c'}
@@ -1522,27 +1611,39 @@
 				{#if data.itcSummary}
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
 						<div class="rounded-lg border border-border bg-surface-secondary/40 p-3">
-							<span class="text-[10px] font-bold tracking-wider text-text-muted uppercase">Gross Inward ITC (Table 4A)</span>
+							<span class="text-[10px] font-bold tracking-wider text-text-muted uppercase"
+								>Gross Inward ITC (Table 4A)</span
+							>
 							<div class="mt-1 text-base font-bold text-text-primary tabular-nums">
-								{formatCurrency(data.itcSummary.grossItc.cgstAmount + data.itcSummary.grossItc.sgstAmount)}
+								{formatCurrency(
+									data.itcSummary.grossItc.cgstAmount + data.itcSummary.grossItc.sgstAmount
+								)}
 							</div>
 							<div class="mt-0.5 text-[10px] text-text-muted">
 								Taxable: {formatCurrency(data.itcSummary.grossItc.taxableAmount)}
 							</div>
 						</div>
 						<div class="rounded-lg border border-warning/30 bg-warning/5 p-3">
-							<span class="text-[10px] font-bold tracking-wider text-warning uppercase">ITC Reversal (Debit Notes Table 4B)</span>
+							<span class="text-[10px] font-bold tracking-wider text-warning uppercase"
+								>ITC Reversal (Debit Notes Table 4B)</span
+							>
 							<div class="mt-1 text-base font-bold text-warning tabular-nums">
-								- {formatCurrency(data.itcSummary.reversedItc.cgstAmount + data.itcSummary.reversedItc.sgstAmount)}
+								- {formatCurrency(
+									data.itcSummary.reversedItc.cgstAmount + data.itcSummary.reversedItc.sgstAmount
+								)}
 							</div>
 							<div class="mt-0.5 text-[10px] text-text-muted">
 								Purchase Returns: {formatCurrency(data.itcSummary.reversedItc.taxableAmount)}
 							</div>
 						</div>
 						<div class="rounded-lg border border-success/30 bg-success/5 p-3">
-							<span class="text-[10px] font-bold tracking-wider text-success uppercase">Net Eligible ITC (Table 4C)</span>
+							<span class="text-[10px] font-bold tracking-wider text-success uppercase"
+								>Net Eligible ITC (Table 4C)</span
+							>
 							<div class="mt-1 text-base font-bold text-success tabular-nums">
-								{formatCurrency(data.itcSummary.netItc.cgstAmount + data.itcSummary.netItc.sgstAmount)}
+								{formatCurrency(
+									data.itcSummary.netItc.cgstAmount + data.itcSummary.netItc.sgstAmount
+								)}
 							</div>
 							<div class="mt-0.5 text-[10px] text-text-muted">
 								Net Taxable: {formatCurrency(data.itcSummary.netItc.taxableAmount)}

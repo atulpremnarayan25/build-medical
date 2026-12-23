@@ -103,20 +103,8 @@
 					<span>+ Receive Payment</span>
 				</Button>
 			</div>
-			<h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Payment & Receipt Vouchers</h1>
-			<p class="text-xs text-slate-500">Track all incoming receipts, outgoing supplier disbursements, and bank settlements</p>
-		</div>
-		<div class="flex items-center gap-2">
-			<Button variant="secondary" size="sm" onclick={() => goto('/payments/pay')}>
-				<ArrowUpRight size={14} class="mr-1 text-rose-600" />
-				<span>- Pay Supplier</span>
-			</Button>
-			<Button variant="royal" size="sm" onclick={() => goto('/payments/receive')}>
-				<ArrowDownLeft size={14} class="mr-1 text-white" />
-				<span>+ Receive Payment</span>
-			</Button>
-		</div>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	<!-- Quick Voucher Metrics -->
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -136,7 +124,6 @@
 			>
 				<ArrowDownLeft size={18} />
 			</div>
-			<div class="mt-1 text-xs text-emerald-600 font-medium">Realized collections</div>
 		</div>
 
 		<div
@@ -150,10 +137,9 @@
 					{formatCurrency(totalPaid)}
 				</h3>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-rose-600 tabular-nums">
-				{formatCurrency(totalPaid)}
+			<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-danger-light text-danger">
+				<ArrowUpRight size={18} />
 			</div>
-			<div class="mt-1 text-xs text-rose-600 font-medium">Outward remittance</div>
 		</div>
 
 		<div
@@ -171,10 +157,9 @@
 					{formatCurrency(totalReceived - totalPaid)}
 				</h3>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold tabular-nums {totalReceived >= totalPaid ? 'text-teal-700' : 'text-amber-600'}">
-				{formatCurrency(totalReceived - totalPaid)}
+			<div class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-light text-accent">
+				<ArrowRightLeft size={18} />
 			</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">Net cash flow position</div>
 		</div>
 	</div>
 
@@ -190,7 +175,7 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by party, voucher ref, or invoice number..."
-				class="text-accent block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-accent placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 		<div class="flex w-full items-center gap-2 sm:w-auto">
@@ -199,7 +184,7 @@
 			>
 			<select
 				bind:value={typeFilter}
-				class="text-accent rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-accent focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Vouchers ({payments.length})</option>
 				<option value="received"
@@ -258,7 +243,7 @@
 				<td class="px-3.5 py-2 font-mono text-xs whitespace-nowrap text-text-secondary">
 					{formatDate(payment.date || payment.createdAt)}
 				</td>
-				<td class="text-accent max-w-[220px] truncate px-3.5 py-2 text-xs font-semibold">
+				<td class="max-w-[220px] truncate px-3.5 py-2 text-xs font-semibold text-accent">
 					<a
 						href={payment.partyType === 'customer'
 							? `/customers/${payment.partyId}`
@@ -271,7 +256,7 @@
 				<td class="px-3.5 py-2 text-xs text-text-muted">
 					{#if payment.invoiceNumber}
 						<span
-							class="bg-surface-hover inline-flex rounded border border-border px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-secondary"
+							class="inline-flex rounded border border-border bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-secondary"
 						>
 							{payment.invoiceNumber}
 						</span>
@@ -281,7 +266,7 @@
 				</td>
 				<td class="px-3.5 py-2 text-center">
 					<span
-						class="bg-surface-hover inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-text-secondary uppercase"
+						class="inline-flex rounded bg-surface-hover px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-text-secondary uppercase"
 					>
 						{payment.paymentMethod}
 					</span>

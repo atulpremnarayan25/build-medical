@@ -3,6 +3,7 @@ import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
 import { spawn } from 'child_process';
+import { getPgliteClient, isUsingPglite } from '../db/index.js';
 
 export interface BackupMeta {
 	filename: string;
@@ -123,7 +124,7 @@ export function listBackups(targetDir = DEFAULT_BACKUPS_DIR): BackupMeta[] {
 					sizeFormatted: formatBytes(stats.size),
 					createdAt: stats.mtime
 				});
-			} catch (e) {
+			} catch {
 				// Ignore read errors
 			}
 		}
@@ -159,9 +160,97 @@ export function pruneOldBackups(
 	return purged;
 }
 
+const PGLITE_BACKUP_TABLES = [
+	'stores',
+	'users',
+	'sessions',
+	'settings',
+	'invoice_sequences',
+	'suppliers',
+	'customers',
+	'products',
+	'product_units',
+	'purchases',
+	'batches',
+	'purchase_items',
+	'sales',
+	'sale_items',
+	'payments',
+	'returns',
+	'return_items',
+	'batch_stock_events',
+	'audit_log',
+	'sync_outbox'
+] as const;
+
+function escapeSqlLiteral(val: unknown): string {
+	if (val === null || val === undefined) return 'NULL';
+	if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+	if (typeof val === 'number' || typeof val === 'bigint') return String(val);
+	if (val instanceof Date) return `'${val.toISOString().replace(/'/g, "''")}'`;
+	if (typeof val === 'object') {
+		return `'${JSON.stringify(val).replace(/'/g, "''")}'::jsonb`;
+	}
+	return `'${String(val).replace(/'/g, "''")}'`;
+}
+
+async function dumpPgliteSql(): Promise<string> {
+	const pglite = getPgliteClient();
+	if (!pglite) {
+		throw new Error('Embedded PGlite client is not initialized');
+	}
+
+	const lines: string[] = [
+		'-- MedStock ERP Embedded PostgreSQL (PGlite) Backup Dump',
+		`-- Generated at ${new Date().toISOString()}`,
+		"SET client_encoding = 'UTF8';",
+		'SET standard_conforming_strings = on;',
+		''
+	];
+
+	const migrationsDir = path.resolve(process.cwd(), 'migrations-pg');
+	if (fs.existsSync(migrationsDir)) {
+		lines.push('-- Schema Reference DDL (commented during data snapshot restore)');
+		for (const mf of fs
+			.readdirSync(migrationsDir)
+			.filter((f) => f.endsWith('.sql'))
+			.sort()) {
+			const ddl = fs.readFileSync(path.join(migrationsDir, mf), 'utf-8');
+			for (const ddlLine of ddl.split('\n')) {
+				lines.push(`-- [DDL:${mf}] ${ddlLine}`);
+			}
+		}
+		lines.push('');
+	}
+
+	lines.push('BEGIN;');
+	const truncateList = PGLITE_BACKUP_TABLES.map((t) => `"${t}"`).join(', ');
+	lines.push(`TRUNCATE TABLE ${truncateList} CASCADE;`);
+	lines.push('');
+
+	for (const table of PGLITE_BACKUP_TABLES) {
+		const res = await pglite.query<Record<string, unknown>>(`SELECT * FROM "${table}";`);
+		if (res.rows.length === 0) continue;
+
+		const cols = res.fields.map((f) => f.name);
+		const quotedCols = cols.map((c) => `"${c.replace(/"/g, '""')}"`).join(', ');
+
+		lines.push(`-- Data for table: ${table} (${res.rows.length} rows)`);
+		for (const row of res.rows) {
+			const values = cols.map((c) => escapeSqlLiteral(row[c])).join(', ');
+			lines.push(`INSERT INTO "${table}" (${quotedCols}) VALUES (${values});`);
+		}
+		lines.push('');
+	}
+
+	lines.push('COMMIT;');
+	lines.push('');
+	return lines.join('\n');
+}
+
 /**
  * Create a timestamped, gzip-compressed PostgreSQL database dump
- * into ./backups/medstock_backup_YYYY-MM-DD_HHMM.sql.gz
+ * into ./backups/medstock_backup_YYYY-MM-DD_HHMMSS_xxxx.sql.gz
  */
 export async function createBackup(
 	targetDir = DEFAULT_BACKUPS_DIR,
@@ -171,19 +260,48 @@ export async function createBackup(
 		fs.mkdirSync(targetDir, { recursive: true });
 	}
 
-	const dbUrl = getDatabaseUrl();
 	const now = new Date();
 	const pad = (n: number) => String(n).padStart(2, '0');
-	const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${crypto.randomBytes(2).toString('hex')}`;
-	const filename = `${BACKUP_PREFIX}${stamp}.sql.gz`;
+	const baseStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+	let filename = `${BACKUP_PREFIX}${baseStamp}.sql.gz`;
+	if (fs.existsSync(path.join(targetDir, filename))) {
+		filename = `${BACKUP_PREFIX}${baseStamp}${pad(now.getSeconds())}_${crypto.randomBytes(2).toString('hex')}.sql.gz`;
+	}
 	const fullPath = path.join(targetDir, filename);
 
+	if (isUsingPglite) {
+		try {
+			const sqlDump = await dumpPgliteSql();
+			const compressed = zlib.gzipSync(Buffer.from(sqlDump, 'utf-8'), { level: 9 });
+			fs.writeFileSync(fullPath, compressed);
+			const stats = fs.statSync(fullPath);
+			const purged = pruneOldBackups(targetDir, retention);
+			const remaining = listBackups(targetDir).length;
+			return {
+				success: true,
+				backup: {
+					filename,
+					path: fullPath,
+					sizeBytes: stats.size,
+					sizeFormatted: formatBytes(stats.size),
+					createdAt: stats.mtime
+				},
+				purgedFiles: purged,
+				totalRemaining: remaining
+			};
+		} catch (err) {
+			removeFileIfExists(fullPath);
+			throw err;
+		}
+	}
+
+	const dbUrl = getDatabaseUrl();
+
 	return new Promise<BackupResult>((resolve, reject) => {
-		const pgDump = spawn(
-			'pg_dump',
-			['--clean', '--if-exists', '--no-owner', '--no-privileges'],
-			{ env: buildPgEnv(dbUrl), stdio: ['ignore', 'pipe', 'pipe'] }
-		);
+		const pgDump = spawn('pg_dump', ['--clean', '--if-exists', '--no-owner', '--no-privileges'], {
+			env: buildPgEnv(dbUrl),
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
 
 		const gzip = zlib.createGzip({ level: 9 });
 		const output = fs.createWriteStream(fullPath);
@@ -206,7 +324,11 @@ export async function createBackup(
 		const tryComplete = () => {
 			if (settled || !outputFinished || dumpExitCode === null) return;
 			if (dumpExitCode !== 0) {
-				fail(new Error(`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`));
+				fail(
+					new Error(
+						`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`
+					)
+				);
 				return;
 			}
 			settled = true;
@@ -250,7 +372,11 @@ export async function createBackup(
 			dumpExitCode = code ?? 1;
 			if (dumpExitCode !== 0) {
 				output.destroy();
-				fail(new Error(`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`));
+				fail(
+					new Error(
+						`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`
+					)
+				);
 				return;
 			}
 			tryComplete();
@@ -281,8 +407,6 @@ export async function restoreBackup(
 	databaseUrl?: string,
 	baseDir = DEFAULT_BACKUPS_DIR
 ): Promise<RestoreResult> {
-	const dbUrl = databaseUrl || getDatabaseUrl();
-
 	let backupFile = selectedPath;
 	if (!backupFile) {
 		const existing = listBackups(baseDir);
@@ -299,6 +423,23 @@ export async function restoreBackup(
 	}
 
 	const filename = path.basename(backupFile);
+
+	if (isUsingPglite && !databaseUrl) {
+		const pglite = getPgliteClient();
+		if (!pglite) {
+			throw new Error('Embedded PGlite client is not initialized');
+		}
+		const compressed = fs.readFileSync(backupFile);
+		const sqlDump = zlib.gunzipSync(compressed).toString('utf-8');
+		await pglite.exec(sqlDump);
+		return {
+			success: true,
+			restoredFile: filename,
+			message: `Successfully restored database from ${filename}`
+		};
+	}
+
+	const dbUrl = databaseUrl || getDatabaseUrl();
 
 	return new Promise<RestoreResult>((resolve, reject) => {
 		const psql = spawn('psql', ['-q', '-X', '--single-transaction', '-v', 'ON_ERROR_STOP=1'], {
@@ -341,7 +482,9 @@ export async function restoreBackup(
 			if (settled) return;
 			settled = true;
 			if (code !== 0) {
-				reject(new Error(`psql restore failed with code ${code}: ${psqlError.trim() || 'unknown error'}`));
+				reject(
+					new Error(`psql restore failed with code ${code}: ${psqlError.trim() || 'unknown error'}`)
+				);
 				return;
 			}
 			resolve({

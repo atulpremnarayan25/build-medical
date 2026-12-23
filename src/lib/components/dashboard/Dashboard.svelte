@@ -25,8 +25,7 @@
 		Truck,
 		Receipt,
 		ArrowRight,
-		SlidersHorizontal,
-		Shield
+		SlidersHorizontal
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 
@@ -139,10 +138,10 @@
 			</div>
 		</div>
 
-		<!-- Top Financial KPIs (Styled as reference cards) -->
-		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<!-- Top Financial KPIs -->
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			<!-- Today's Sales -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
+			<div class="rounded-xl border border-border bg-surface p-4 shadow-2xs">
 				<div class="flex items-center justify-between">
 					<span class="text-xs font-semibold text-text-muted">Today's Revenue</span>
 					<div
@@ -151,42 +150,42 @@
 						<TrendingUp size={16} />
 					</div>
 				</div>
-				<div class="mt-3">
-					<span class="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-text-primary tabular-nums">
 						₹{summary.todaySalesTotal.toLocaleString('en-IN', {
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2
 						})}
 					</span>
 				</div>
-				<div class="mt-1 text-xs text-slate-500 font-medium">
-					{summary.todaySalesCount} invoices ({summary.itemsSold} units)
+				<div class="mt-1 text-[11px] text-text-muted">
+					{summary.todaySalesCount} invoices ({summary.itemsSold} units sold)
 				</div>
 			</div>
 
 			<!-- Today's Purchases -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
+			<div class="rounded-xl border border-border bg-surface p-4 shadow-2xs">
 				<div class="flex items-center justify-between">
-					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Inward</span>
-					<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-						<ShoppingCart size={18} />
+					<span class="text-xs font-semibold text-text-muted">Today's Purchases</span>
+					<div class="flex h-8 w-8 items-center justify-center rounded-lg bg-info-light text-info">
+						<ShoppingCart size={16} />
 					</div>
 				</div>
-				<div class="mt-3">
-					<span class="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-info tabular-nums">
 						₹{summary.todayPurchasesTotal.toLocaleString('en-IN', {
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2
 						})}
 					</span>
 				</div>
-				<div class="mt-1 text-xs text-slate-500 font-medium">
-					{summary.todayPurchasesCount} inward GRNs
+				<div class="mt-1 text-[11px] text-text-muted">
+					{summary.todayPurchasesCount} inward supplier bills
 				</div>
 			</div>
 
 			<!-- Total Receivables -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
+			<div class="rounded-xl border border-border bg-surface p-4 shadow-2xs">
 				<div class="flex items-center justify-between">
 					<span class="text-xs font-semibold text-text-muted">Customer Receivables</span>
 					<div
@@ -195,8 +194,8 @@
 						<ArrowDownRight size={16} />
 					</div>
 				</div>
-				<div class="mt-3">
-					<span class="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-success tabular-nums">
 						₹{summary.receivables.toLocaleString('en-IN', {
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2
@@ -207,7 +206,7 @@
 			</div>
 
 			<!-- Total Payables -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
+			<div class="rounded-xl border border-border bg-surface p-4 shadow-2xs">
 				<div class="flex items-center justify-between">
 					<span class="text-xs font-semibold text-text-muted">Supplier Payables</span>
 					<div
@@ -216,8 +215,8 @@
 						<ArrowUpRight size={16} />
 					</div>
 				</div>
-				<div class="mt-3">
-					<span class="font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-warning tabular-nums">
 						₹{summary.payables.toLocaleString('en-IN', {
 							minimumFractionDigits: 2,
 							maximumFractionDigits: 2
@@ -228,11 +227,11 @@
 			</div>
 		</div>
 
-		<!-- Middle layer: Stock Alerts & Quick Actions (Axiscare Card Style) -->
-		<div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-			<!-- Stock Alerts Panel (Approx 70% width) -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-8 flex flex-col justify-between">
-				<div class="flex items-center justify-between mb-4">
+		<!-- Middle layer: Stock Health Radar & Fast Actions -->
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+			<!-- Stock Alerts Panel -->
+			<div class="rounded-xl border border-border bg-surface shadow-2xs lg:col-span-2">
+				<div class="flex items-center justify-between border-b border-border px-4 py-3">
 					<div class="flex items-center gap-2">
 						<AlertTriangle size={16} class="text-warning" />
 						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
@@ -247,69 +246,60 @@
 						<ArrowRight size={12} />
 					</a>
 				</div>
-
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+				<div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
 					<!-- Out of stock -->
 					<a
 						href="/inventory/products"
-						class="flex flex-col items-center justify-center rounded-2xl border border-red-200/80 bg-red-50/70 py-4 px-3 text-center transition-all hover:bg-red-100/80 hover:shadow-xs group"
+						class="flex flex-col items-center rounded-lg border border-danger-light bg-danger-light/50 p-3 text-center transition-all hover:scale-[1.02] hover:shadow-xs"
 					>
-						<div class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-red-100 text-red-600 group-hover:scale-110 transition-transform">
-							<AlertTriangle size={18} />
-						</div>
-						<span class="font-mono text-2xl font-extrabold text-red-700 tabular-nums">
+						<AlertTriangle size={20} class="mb-1 text-danger" />
+						<span class="font-mono text-2xl font-black text-danger">
 							{stockAlerts.outOfStock}
 						</span>
-						<span class="mt-1 text-[10px] font-bold tracking-wider text-red-600 uppercase">
-							OUT OF STOCK
+						<span class="mt-0.5 text-[10px] font-bold tracking-wider text-danger uppercase">
+							Out of Stock
 						</span>
 					</a>
 
 					<!-- Low stock -->
 					<a
 						href="/inventory/batches"
-						class="flex flex-col items-center justify-center rounded-2xl border border-amber-200/80 bg-amber-50/70 py-4 px-3 text-center transition-all hover:bg-amber-100/80 hover:shadow-xs group"
+						class="flex flex-col items-center rounded-lg border border-warning-light bg-warning-light/50 p-3 text-center transition-all hover:scale-[1.02] hover:shadow-xs"
 					>
-						<div class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700 group-hover:scale-110 transition-transform">
-							<PackageOpen size={18} />
-						</div>
-						<span class="font-mono text-2xl font-extrabold text-amber-800 tabular-nums">
+						<PackageOpen size={20} class="mb-1 text-warning" />
+						<span class="font-mono text-2xl font-black text-warning">
 							{stockAlerts.lowStock}
 						</span>
-						<span class="mt-1 text-[10px] font-bold tracking-wider text-amber-700 uppercase">
-							LOW STOCK
+						<span class="mt-0.5 text-[10px] font-bold tracking-wider text-warning uppercase">
+							Low Stock
 						</span>
 					</a>
 
 					<!-- Near Expiry -->
 					<a
 						href="/inventory/batches"
-						class="flex flex-col items-center justify-center rounded-2xl border border-orange-200/80 bg-orange-50/70 py-4 px-3 text-center transition-all hover:bg-orange-100/80 hover:shadow-xs group"
+						class="flex flex-col items-center rounded-lg border border-warning-light bg-warning-light/40 p-3 text-center transition-all hover:scale-[1.02] hover:shadow-xs"
 					>
-						<div class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 text-orange-700 group-hover:scale-110 transition-transform">
-							<Clock size={18} />
-						</div>
-						<span class="font-mono text-2xl font-extrabold text-orange-800 tabular-nums">
+						<Clock size={20} class="mb-1 text-warning" />
+						<span class="font-mono text-2xl font-black text-warning">
 							{stockAlerts.nearExpiry}
 						</span>
-						<span class="mt-1 text-[10px] font-bold tracking-wider text-orange-700 uppercase">
-							NEAR EXPIRY
+						<span class="mt-0.5 text-[10px] font-bold tracking-wider text-warning uppercase">
+							Near Expiry (&lt;90d)
 						</span>
 					</a>
 
 					<!-- Expired -->
 					<a
 						href="/inventory/batches"
-						class="flex flex-col items-center justify-center rounded-2xl border border-rose-200/80 bg-rose-50/70 py-4 px-3 text-center transition-all hover:bg-rose-100/80 hover:shadow-xs group"
+						class="flex flex-col items-center rounded-lg border border-danger-light bg-danger-light/50 p-3 text-center transition-all hover:scale-[1.02] hover:shadow-xs"
 					>
-						<div class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-700 group-hover:scale-110 transition-transform">
-							<AlertTriangle size={18} />
-						</div>
-						<span class="font-mono text-2xl font-extrabold text-rose-800 tabular-nums">
+						<AlertTriangle size={20} class="mb-1 text-danger" />
+						<span class="font-mono text-2xl font-black text-danger">
 							{stockAlerts.expired}
 						</span>
-						<span class="mt-1 text-[10px] font-bold tracking-wider text-rose-700 uppercase">
-							EXPIRED
+						<span class="mt-0.5 text-[10px] font-bold tracking-wider text-danger uppercase">
+							Expired Batches
 						</span>
 					</a>
 				</div>
@@ -322,77 +312,58 @@
 						Operational Shortcuts
 					</h3>
 				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+				<div class="grid grid-cols-2 gap-2 p-3">
 					<a
 						href="/customers/new"
-						class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-all hover:border-teal-300 hover:bg-teal-50/50 hover:text-teal-900 active:scale-98"
+						class="flex flex-col items-start gap-1 rounded-lg border border-border bg-surface-secondary p-2.5 text-xs text-text-primary transition-all hover:border-accent hover:bg-surface-hover"
 					>
-						<div class="flex items-center gap-2.5">
-							<div class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
-								<UserPlus size={14} />
-							</div>
-							<span>Add New Client / Clinic</span>
-						</div>
-						<ArrowRight size={13} class="text-slate-400" />
+						<UserPlus size={16} class="text-accent" />
+						<span class="font-semibold">Add Customer</span>
+						<span class="text-[10px] text-text-muted">Retail/Wholesale</span>
 					</a>
 
 					<a
 						href="/suppliers/new"
-						class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-900 active:scale-98"
+						class="flex flex-col items-start gap-1 rounded-lg border border-border bg-surface-secondary p-2.5 text-xs text-text-primary transition-all hover:border-accent hover:bg-surface-hover"
 					>
-						<div class="flex items-center gap-2.5">
-							<div class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
-								<Truck size={14} />
-							</div>
-							<span>Add Pharma Supplier</span>
-						</div>
-						<ArrowRight size={13} class="text-slate-400" />
-					</a>
-
-					<a
-						href="/payments/receive"
-						class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-all hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-emerald-900 active:scale-98"
-					>
-						<div class="flex items-center gap-2.5">
-							<div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-								<CreditCard size={14} />
-							</div>
-							<span>Record Payment Receipt</span>
-						</div>
-						<ArrowRight size={13} class="text-slate-400" />
+						<Truck size={16} class="text-accent" />
+						<span class="font-semibold">Add Supplier</span>
+						<span class="text-[10px] text-text-muted">Vendor Onboarding</span>
 					</a>
 
 					<a
 						href="/inventory/stock-adjustments/new"
-						class="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-all hover:border-purple-300 hover:bg-purple-50/50 hover:text-purple-900 active:scale-98"
+						class="flex flex-col items-start gap-1 rounded-lg border border-border bg-surface-secondary p-2.5 text-xs text-text-primary transition-all hover:border-accent hover:bg-surface-hover"
 					>
-						<div class="flex items-center gap-2.5">
-							<div class="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
-								<SlidersHorizontal size={14} />
-							</div>
-							<span>Stock Adjustment / Audit</span>
-						</div>
-						<ArrowRight size={13} class="text-slate-400" />
+						<SlidersHorizontal size={16} class="text-accent" />
+						<span class="font-semibold">Stock Audit</span>
+						<span class="text-[10px] text-text-muted">Quantity adjustments</span>
+					</a>
+
+					<a
+						href="/reports"
+						class="flex flex-col items-start gap-1 rounded-lg border border-border bg-surface-secondary p-2.5 text-xs text-text-primary transition-all hover:border-accent hover:bg-surface-hover"
+					>
+						<Receipt size={16} class="text-accent" />
+						<span class="font-semibold">GST Reports</span>
+						<span class="text-[10px] text-text-muted">GSTR-1 & Compliance</span>
 					</a>
 				</div>
 			</div>
 		</div>
 
-		<!-- Bottom layer: Recent Sales & Recent Purchases Grid -->
-		<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-			<!-- Recent Sales Card -->
-			<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-				<div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
+		<!-- Bottom layer: Recent Sales & Inward Purchases Grid -->
+		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+			<!-- Recent Sales -->
+			<div class="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
+				<div class="flex items-center justify-between border-b border-border px-4 py-3">
 					<div class="flex items-center gap-2">
 						<Receipt size={16} class="text-accent" />
 						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
 							Recent Invoices
 						</h3>
 					</div>
-					<a href="/sales" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors">
-						<span>View All</span>
-						<ArrowRight size={12} />
-					</a>
+					<a href="/sales" class="text-xs font-semibold text-accent hover:underline">View All</a>
 				</div>
 				<div class="overflow-x-auto">
 					<table class="w-full text-left text-xs">
@@ -400,13 +371,13 @@
 							class="border-b border-border bg-surface-secondary text-[11px] font-semibold text-text-muted uppercase"
 						>
 							<tr>
-								<th class="px-4 py-3">INV NO</th>
-								<th class="px-4 py-3">CUSTOMER / CLIENT</th>
-								<th class="px-4 py-3 text-right">AMOUNT</th>
-								<th class="px-4 py-3 text-center">STATUS</th>
+								<th class="px-3 py-2.5">Invoice No</th>
+								<th class="px-3 py-2.5">Customer</th>
+								<th class="px-3 py-2.5 text-right">Amount (₹)</th>
+								<th class="px-3 py-2.5 text-center">Status</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-slate-100">
+						<tbody class="divide-y divide-border-subtle">
 							{#if recentSales.length === 0}
 								<tr>
 									<td colspan="4" class="px-4 py-6 text-center text-text-muted"
@@ -430,7 +401,7 @@
 										>
 											₹{sale.grandTotal.toFixed(2)}
 										</td>
-										<td class="px-4 py-3 text-center">
+										<td class="px-3 py-2.5 text-center">
 											<Badge
 												variant={sale.status === 'cancelled'
 													? 'danger'
@@ -440,7 +411,6 @@
 															? 'warning'
 															: 'danger'}
 												size="sm"
-												dot
 											>
 												{sale.status === 'cancelled' ? 'cancelled' : sale.paymentStatus}
 											</Badge>
@@ -453,9 +423,9 @@
 				</div>
 			</div>
 
-			<!-- Recent Purchases Card -->
-			<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-				<div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
+			<!-- Recent Purchases -->
+			<div class="overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
+				<div class="flex items-center justify-between border-b border-border px-4 py-3">
 					<div class="flex items-center gap-2">
 						<ShoppingCart size={16} class="text-info" />
 						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
@@ -471,13 +441,13 @@
 							class="border-b border-border bg-surface-secondary text-[11px] font-semibold text-text-muted uppercase"
 						>
 							<tr>
-								<th class="px-4 py-3">GRN NO</th>
-								<th class="px-4 py-3">PHARMA SUPPLIER</th>
-								<th class="px-4 py-3 text-right">AMOUNT</th>
-								<th class="px-4 py-3 text-center">STATUS</th>
+								<th class="px-3 py-2.5">GRN / Inv No</th>
+								<th class="px-3 py-2.5">Supplier</th>
+								<th class="px-3 py-2.5 text-right">Amount (₹)</th>
+								<th class="px-3 py-2.5 text-center">Status</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-slate-100">
+						<tbody class="divide-y divide-border-subtle">
 							{#if recentPurchases.length === 0}
 								<tr>
 									<td colspan="4" class="px-4 py-6 text-center text-text-muted"
@@ -501,7 +471,7 @@
 										>
 											₹{purchase.grandTotal.toFixed(2)}
 										</td>
-										<td class="px-4 py-3 text-center">
+										<td class="px-3 py-2.5 text-center">
 											<Badge
 												variant={purchase.status === 'cancelled'
 													? 'danger'
@@ -511,7 +481,6 @@
 															? 'warning'
 															: 'danger'}
 												size="sm"
-												dot
 											>
 												{purchase.status === 'cancelled' ? 'cancelled' : purchase.paymentStatus}
 											</Badge>

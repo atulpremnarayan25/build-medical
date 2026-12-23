@@ -44,6 +44,19 @@ describe('Phase 1: Settings & User Management', () => {
 			} else {
 				storeId = stores[0].id;
 			}
+
+			const [createdAdmin] = await db
+				.insert(usersTable)
+				.values({
+					storeId,
+					name: 'System Admin',
+					username: 'admin',
+					passwordHash: 'test-hash-not-used-directly',
+					role: 'owner_admin',
+					isActive: true
+				})
+				.returning();
+			adminUser = createdAdmin;
 		}
 	});
 

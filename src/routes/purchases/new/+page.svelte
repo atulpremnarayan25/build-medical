@@ -154,19 +154,16 @@
 	async function handleSavePurchase() {
 		if (!selectedSupplier) {
 			addToast('error', 'Please select a supplier (F3)');
-			supplierInputRef?.focus();
 			return;
 		}
 
 		if (!invoiceNumber.trim()) {
 			addToast('error', 'Supplier Invoice No is required');
-			document.getElementById('sup-inv-input')?.focus();
 			return;
 		}
 
 		if (items.length === 0) {
 			addToast('error', 'Add at least one item to save the purchase');
-			searchInputRef?.focus();
 			return;
 		}
 
@@ -175,22 +172,14 @@
 			const item = items[i];
 			if (!item.batchNumber.trim()) {
 				addToast('error', `Row ${i + 1}: Batch number is required`);
-				const batchEl = document.querySelectorAll('.batch-input')[i] as HTMLInputElement;
-				batchEl?.focus();
-				batchEl?.select();
 				return;
 			}
 			if (!item.expiryDate) {
-				addToast('error', `Row ${i + 1}: Expiry date is required (please select date)`);
-				const expiryEl = document.querySelectorAll('.expiry-input')[i] as HTMLInputElement;
-				expiryEl?.focus();
+				addToast('error', `Row ${i + 1}: Expiry date is required`);
 				return;
 			}
 			if (item.quantity <= 0) {
 				addToast('error', `Row ${i + 1}: Quantity must be greater than 0`);
-				const qtyEl = document.querySelectorAll('.qty-input')[i] as HTMLInputElement;
-				qtyEl?.focus();
-				qtyEl?.select();
 				return;
 			}
 		}

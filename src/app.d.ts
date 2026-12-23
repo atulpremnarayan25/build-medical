@@ -11,6 +11,7 @@ declare global {
 				name: string;
 				role: string; // 'owner_admin' | 'biller'
 				active: boolean;
+				isActive?: boolean;
 			};
 		}
 		// interface PageData {}

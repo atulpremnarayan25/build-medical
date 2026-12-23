@@ -26,7 +26,10 @@ export async function GET({ url, locals }: RequestEvent) {
 
 		const query = (url.searchParams.get('q') || url.searchParams.get('query') || '').trim();
 		if (!query || query.length < 2) {
-			return jsonResponse({ items: [], groups: { products: [], customers: [], suppliers: [], sales: [], purchases: [] } });
+			return jsonResponse({
+				items: [],
+				groups: { products: [], customers: [], suppliers: [], sales: [], purchases: [] }
+			});
 		}
 
 		const searchPattern = `%${query}%`;
@@ -35,9 +38,11 @@ export async function GET({ url, locals }: RequestEvent) {
 		// 1. Products search
 		const productConditions = [
 			eq(productsTable.isActive, true),
+			eq(productsTable.isDeleted, false),
 			or(
 				ilike(productsTable.name, searchPattern),
 				ilike(productsTable.genericName, searchPattern),
+				ilike(productsTable.manufacturer, searchPattern),
 				ilike(productsTable.barcode, searchPattern)
 			)!
 		];
@@ -46,8 +51,11 @@ export async function GET({ url, locals }: RequestEvent) {
 		// 2. Customers search
 		const customerConditions = [
 			eq(customersTable.isActive, true),
+			eq(customersTable.isDeleted, false),
 			or(
 				ilike(customersTable.name, searchPattern),
+				ilike(customersTable.code, searchPattern),
+				ilike(customersTable.gstin, searchPattern),
 				ilike(customersTable.contactPhone, searchPattern)
 			)!
 		];
@@ -56,8 +64,11 @@ export async function GET({ url, locals }: RequestEvent) {
 		// 3. Suppliers search
 		const supplierConditions = [
 			eq(suppliersTable.isActive, true),
+			eq(suppliersTable.isDeleted, false),
 			or(
 				ilike(suppliersTable.name, searchPattern),
+				ilike(suppliersTable.code, searchPattern),
+				ilike(suppliersTable.gstin, searchPattern),
 				ilike(suppliersTable.contactPhone, searchPattern)
 			)!
 		];
@@ -65,15 +76,14 @@ export async function GET({ url, locals }: RequestEvent) {
 
 		// 4. Sales search
 		const saleConditions = [
-			or(
-				ilike(salesTable.invoiceNumber, searchPattern),
-				ilike(customersTable.name, searchPattern)
-			)!
+			eq(salesTable.isDeleted, false),
+			or(ilike(salesTable.invoiceNumber, searchPattern), ilike(customersTable.name, searchPattern))!
 		];
 		if (storeId) saleConditions.push(eq(salesTable.storeId, storeId));
 
 		// 5. Purchases search
 		const purchaseConditions = [
+			eq(purchasesTable.isDeleted, false),
 			or(
 				ilike(purchasesTable.supplierInvoiceRef, searchPattern),
 				ilike(suppliersTable.name, searchPattern)

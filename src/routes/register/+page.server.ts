@@ -1,4 +1,3 @@
-import { dev } from '$app/environment';
 import type { Actions, PageServerLoad } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
@@ -42,18 +41,20 @@ export const actions: Actions = {
 		}
 
 		// Slug resolution: use provided slug or derive from store name
-		let storeSlug = typeof storeSlugRaw === 'string' && storeSlugRaw.trim()
-			? storeSlugRaw.trim().toLowerCase()
-			: storeName
-					.toLowerCase()
-					.trim()
-					.replace(/[^a-z0-9]+/g, '-')
-					.replace(/^-+|-+$/g, '');
+		const storeSlug =
+			typeof storeSlugRaw === 'string' && storeSlugRaw.trim()
+				? storeSlugRaw.trim().toLowerCase()
+				: storeName
+						.toLowerCase()
+						.trim()
+						.replace(/[^a-z0-9]+/g, '-')
+						.replace(/^-+|-+$/g, '');
 
 		const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 		if (!slugRegex.test(storeSlug) || storeSlug.length < 2) {
 			return fail(400, {
-				error: 'Store URL slug must be at least 2 characters and contain only lowercase letters, numbers, and hyphens (e.g. rk or rk-pharmacy).'
+				error:
+					'Store URL slug must be at least 2 characters and contain only lowercase letters, numbers, and hyphens (e.g. rk or rk-pharmacy).'
 			});
 		}
 
@@ -91,9 +92,10 @@ export const actions: Actions = {
 			});
 		}
 
-		const prefix = typeof invoicePrefixRaw === 'string' && invoicePrefixRaw.trim()
-			? invoicePrefixRaw.trim().toUpperCase()
-			: storeSlug.substring(0, 4).toUpperCase();
+		const prefix =
+			typeof invoicePrefixRaw === 'string' && invoicePrefixRaw.trim()
+				? invoicePrefixRaw.trim().toUpperCase()
+				: storeSlug.substring(0, 4).toUpperCase();
 
 		const passwordHash = await hashPassword(password);
 
@@ -135,9 +137,11 @@ export const actions: Actions = {
 		}
 
 		const sessionId = await createSession(user.id);
+		const requestProtocol =
+			url?.protocol ?? (request?.url ? new URL(request.url, 'http://localhost').protocol : '');
 		const isSecure =
-			url.protocol === 'https:' ||
-			request.headers.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
+			requestProtocol === 'https:' ||
+			request?.headers?.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
 			process.env.COOKIE_SECURE === 'true';
 
 		cookies.set('sessionId', sessionId, {

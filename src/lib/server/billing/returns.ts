@@ -44,19 +44,44 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 			400
 		);
 	}
-	if (input.returnType === 'purchase_return' && !input.originalPurchaseId) {
-		throw new ReturnError(
-			'ORIGINAL_PURCHASE_REQUIRED',
-			'Original purchase bill is required for a purchase return',
-			400
-		);
-	}
 
 	return db.transaction(async (tx) => {
 		let resolvedStoreId = storeId;
 
 		// 1. Verify related sale/purchase (ownership + non-cancelled)
 		const originalQtyByBatch = new Map<string, number>();
+		let effectivePurchaseId =
+			input.returnType === 'purchase_return' ? input.originalPurchaseId || null : null;
+
+		if (input.returnType === 'purchase_return' && !effectivePurchaseId) {
+			// If caller omitted originalPurchaseId (e.g. expiry return from batch report),
+			// inspect the batches: if they belong to a recorded GRN purchase, enforce that purchase's limits.
+			const batchIds = [...new Set(input.items.map((i) => i.batchId).filter(Boolean))];
+			if (batchIds.length > 0) {
+				const linkedPurchaseIds = new Set<string>();
+				for (const bid of batchIds) {
+					const [bRow] = await tx
+						.select({ purchaseId: batchesTable.purchaseId })
+						.from(batchesTable)
+						.where(eq(batchesTable.id, bid))
+						.limit(1);
+					if (bRow?.purchaseId) {
+						linkedPurchaseIds.add(bRow.purchaseId);
+					}
+				}
+				if (linkedPurchaseIds.size > 1) {
+					throw new ReturnError(
+						'MULTIPLE_PURCHASES',
+						'Purchase return items span multiple purchase bills; return one purchase bill at a time',
+						400
+					);
+				}
+				if (linkedPurchaseIds.size === 1) {
+					effectivePurchaseId = [...linkedPurchaseIds][0];
+				}
+			}
+		}
+
 		let hasOriginalInvoice = false;
 
 		if (input.returnType === 'sales_return' && input.originalSaleId) {
@@ -104,12 +129,12 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 					);
 				}
 			}
-		} else if (input.returnType === 'purchase_return' && input.originalPurchaseId) {
+		} else if (input.returnType === 'purchase_return' && effectivePurchaseId) {
 			hasOriginalInvoice = true;
 			const [purchase] = await tx
 				.select()
 				.from(purchasesTable)
-				.where(eq(purchasesTable.id, input.originalPurchaseId))
+				.where(eq(purchasesTable.id, effectivePurchaseId))
 				.limit(1);
 			if (!purchase) throw new ReturnError('NOT_FOUND', 'Original purchase not found', 404);
 			if (storeId && purchase.storeId && purchase.storeId !== storeId) {
@@ -127,7 +152,7 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 			const origItems = await tx
 				.select({ batchId: purchaseItemsTable.batchId, quantity: purchaseItemsTable.quantity })
 				.from(purchaseItemsTable)
-				.where(eq(purchaseItemsTable.purchaseId, input.originalPurchaseId));
+				.where(eq(purchaseItemsTable.purchaseId, effectivePurchaseId));
 			for (const oi of origItems) {
 				originalQtyByBatch.set(
 					oi.batchId,
@@ -141,7 +166,7 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 				.innerJoin(returnsTable, eq(returnItemsTable.returnId, returnsTable.id))
 				.where(
 					and(
-						eq(returnsTable.originalPurchaseId, input.originalPurchaseId),
+						eq(returnsTable.originalPurchaseId, effectivePurchaseId),
 						eq(returnsTable.returnType, 'purchase_return')
 					)
 				);
@@ -163,10 +188,18 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 			const qty = Number(item.quantity);
 			const lineAmount = Number(item.lineAmount);
 			if (!item.batchId || !Number.isFinite(qty) || qty <= 0) {
-				throw new ReturnError('INVALID_QUANTITY', 'Return quantity must be a positive finite number', 400);
+				throw new ReturnError(
+					'INVALID_QUANTITY',
+					'Return quantity must be a positive finite number',
+					400
+				);
 			}
 			if (!Number.isFinite(lineAmount) || lineAmount < 0) {
-				throw new ReturnError('INVALID_AMOUNT', 'Return line amount must be a non-negative finite number', 400);
+				throw new ReturnError(
+					'INVALID_AMOUNT',
+					'Return line amount must be a non-negative finite number',
+					400
+				);
 			}
 			batchReqTotals.set(item.batchId, (batchReqTotals.get(item.batchId) || 0) + qty);
 			validatedItems.push({ batchId: item.batchId, quantity: qty, lineAmount });
@@ -198,8 +231,7 @@ export async function processReturn(input: CreateReturnInput, storeId: string, u
 			.values({
 				returnType: input.returnType,
 				originalSaleId: input.returnType === 'sales_return' ? input.originalSaleId : null,
-				originalPurchaseId:
-					input.returnType === 'purchase_return' ? input.originalPurchaseId : null,
+				originalPurchaseId: input.returnType === 'purchase_return' ? effectivePurchaseId : null,
 				reason: String(input.reason).trim(),
 				createdBy: userId
 			})

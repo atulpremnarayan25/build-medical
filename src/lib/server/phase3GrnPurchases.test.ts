@@ -48,6 +48,19 @@ describe('Phase 3 GRN: Goods Inward, Multi-Unit Conversions, Payables Ledger & A
 			} else {
 				storeId = stores[0].id;
 			}
+
+			const [createdAdmin] = await db
+				.insert(usersTable)
+				.values({
+					storeId,
+					name: 'System Admin',
+					username: 'admin',
+					passwordHash: 'test-hash-not-used-directly',
+					role: 'owner_admin',
+					isActive: true
+				})
+				.returning();
+			adminUser = createdAdmin;
 		}
 
 		// 3. Create or resolve test supplier
@@ -254,7 +267,7 @@ describe('Phase 3 GRN: Goods Inward, Multi-Unit Conversions, Payables Ledger & A
 			locals: { user: adminUser }
 		} as any);
 
-		expect(invalidRes.status).toBe(500);
+		expect(invalidRes.status).toBe(400);
 
 		// Case B: Valid adjustment with mandatory reason (e.g. broken ampoules / damaged strips)
 		const validReq = new Request('http://localhost/api/inventory/adjustments', {

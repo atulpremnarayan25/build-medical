@@ -71,7 +71,7 @@
 	}
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4">
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
@@ -81,7 +81,12 @@
 			</p>
 		</div>
 		<div class="flex items-center gap-2">
-			<Button variant="primary" size="sm" aria-label="Add Supplier" onclick={() => goto('/suppliers/new')}>
+			<Button
+				variant="primary"
+				size="sm"
+				aria-label="Add Supplier"
+				onclick={() => goto('/suppliers/new')}
+			>
 				<Plus size={14} class="mr-1" />
 				<span>+ New Supplier</span>
 			</Button>
@@ -139,21 +144,6 @@
 			>
 				<CreditCard size={16} />
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-emerald-600 tabular-nums">{activeSuppliersCount}</div>
-			<div class="mt-1 text-xs text-emerald-600 font-medium">Active trade accounts</div>
-		</div>
-
-		<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:shadow-md transition-shadow">
-			<div class="flex items-center justify-between">
-				<span class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Total Payables Due</span>
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-					<CreditCard size={18} />
-				</div>
-			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-amber-600 tabular-nums">
-				₹{totalPayables.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-			</div>
-			<div class="mt-1 text-xs text-amber-600 font-medium">Payables outstanding to distributors</div>
 		</div>
 	</div>
 
@@ -171,15 +161,15 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by vendor name, code, phone, GSTIN..."
-				class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Status Filter -->
 			<select
 				bind:value={statusFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Suppliers</option>
 				<option value="active">Active Only</option>

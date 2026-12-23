@@ -1,6 +1,12 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { db } from '$lib/server/db/index.js';
-import { storesTable, usersTable, sessionsTable } from '$lib/server/db/schema.js';
+import {
+	storesTable,
+	usersTable,
+	sessionsTable,
+	auditLogTable,
+	syncOutboxTable
+} from '$lib/server/db/schema.js';
 import { actions } from '../../routes/register/+page.server.js';
 import { POST as updateSettings } from '../../routes/api/settings/+server.js';
 import { eq, inArray } from 'drizzle-orm';
@@ -25,7 +31,10 @@ describe('Phase 4: Multi-Store Onboarding & Settings Management', () => {
 					.from(usersTable)
 					.where(inArray(usersTable.storeId, storeIds));
 				const userIds = users.map((u) => u.id);
+				await db.delete(auditLogTable).where(inArray(auditLogTable.storeId, storeIds));
+				await db.delete(syncOutboxTable).where(inArray(syncOutboxTable.storeId, storeIds));
 				if (userIds.length > 0) {
+					await db.delete(auditLogTable).where(inArray(auditLogTable.performedBy, userIds));
 					await db.delete(sessionsTable).where(inArray(sessionsTable.userId, userIds));
 					await db.delete(usersTable).where(inArray(usersTable.id, userIds));
 				}
@@ -79,7 +88,10 @@ describe('Phase 4: Multi-Store Onboarding & Settings Management', () => {
 		expect(store.invoicePrefix).toBe('RK');
 
 		// Verify owner user exists
-		const [user] = await db.select().from(usersTable).where(eq(usersTable.username, `ramesh_${runId}`));
+		const [user] = await db
+			.select()
+			.from(usersTable)
+			.where(eq(usersTable.username, `ramesh_${runId}`));
 		expect(user).toBeDefined();
 		expect(user.storeId).toBe(store.id);
 		expect(user.role).toBe('owner_admin');

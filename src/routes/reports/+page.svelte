@@ -106,7 +106,7 @@
 	</div>
 
 	<!-- Report Sections -->
-	<div class="space-y-8">
+	<div class="space-y-6">
 		{#each reportCategories as category}
 			<section class="space-y-3">
 				<h2 class="text-xs font-bold tracking-wider text-text-muted uppercase">{category.title}</h2>
@@ -114,8 +114,13 @@
 					{#each category.items as item}
 						<a
 							href={item.href}
-							class="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:border-teal-300 hover:shadow-md hover:-translate-y-0.5"
+							class="group flex items-start gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-2xs transition-all hover:border-accent hover:shadow-xs"
 						>
+							<div
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-light/60 text-accent transition-colors group-hover:bg-accent group-hover:text-white"
+							>
+								<item.icon size={18} />
+							</div>
 							<div>
 								<h3
 									class="text-sm font-semibold text-text-primary transition-colors group-hover:text-accent"

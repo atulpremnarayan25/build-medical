@@ -84,7 +84,7 @@
 	});
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4">
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
@@ -94,7 +94,12 @@
 			</p>
 		</div>
 		<div class="flex items-center gap-2">
-			<Button variant="primary" size="sm" aria-label="Add Product" onclick={() => goto('/inventory/products/new')}>
+			<Button
+				variant="primary"
+				size="sm"
+				aria-label="Add Product"
+				onclick={() => goto('/inventory/products/new')}
+			>
 				<Plus size={14} class="mr-1" />
 				<span>Add Product</span>
 			</Button>
@@ -120,8 +125,6 @@
 				</div>
 				<div class="mt-1 text-[11px] text-text-muted">Master catalogue entries</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">{totalProducts}</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">Distinct medicine formulations</div>
 		</div>
 
 		<div class="bezel-outer">
@@ -141,8 +144,6 @@
 				</div>
 				<div class="mt-1 text-[11px] text-text-muted">Available for billing</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-emerald-600 tabular-nums">{activeProducts}</div>
-			<div class="mt-1 text-xs text-emerald-600 font-medium">Available for billing & sales</div>
 		</div>
 
 		<div class="bezel-outer">
@@ -162,8 +163,6 @@
 				</div>
 				<div class="mt-1 text-[11px] text-text-muted">Doctor Rx & statutory logged</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-purple-700 tabular-nums">{h1Products}</div>
-			<div class="mt-1 text-xs text-purple-600 font-medium">Statutory prescriber logs required</div>
 		</div>
 	</div>
 
@@ -181,15 +180,15 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by brand name, generic composition, manufacturer..."
-				class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all"
+				class="w-full rounded-lg border border-border bg-surface py-2 pr-4 pl-9 text-xs font-medium text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2">
 			<!-- Drug Schedule Filter -->
 			<select
 				bind:value={scheduleFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Drug Schedules</option>
 				<option value="H1">Schedule H1</option>
@@ -202,7 +201,7 @@
 			<!-- Active Status Filter -->
 			<select
 				bind:value={statusFilter}
-				class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition-all shadow-2xs cursor-pointer"
+				class="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Statuses</option>
 				<option value="active">Active Only</option>

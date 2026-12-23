@@ -22,4 +22,6 @@ export interface Payment {
 	createdAt: string;
 }
 
-export type CreatePaymentInput = Omit<Payment, 'id' | 'partyName' | 'createdAt'>;
+export type CreatePaymentInput = Omit<Payment, 'id' | 'partyName' | 'createdAt' | 'createdBy'> & {
+	createdBy?: string;
+};

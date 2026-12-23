@@ -52,6 +52,19 @@ describe('Phase 6: Standalone Store Server, Local LAN Pairing & Automated Backup
 			} else {
 				storeId = stores[0].id;
 			}
+
+			const [createdAdmin] = await db
+				.insert(usersTable)
+				.values({
+					storeId,
+					name: 'System Admin',
+					username: 'admin',
+					passwordHash: 'test-hash-not-used-directly',
+					role: 'owner_admin',
+					isActive: true
+				})
+				.returning();
+			adminUser = createdAdmin;
 		}
 
 		// 3. Resolve or create test product & batch for offline transaction verification
@@ -59,10 +72,7 @@ describe('Phase 6: Standalone Store Server, Local LAN Pairing & Automated Backup
 			.select()
 			.from(productsTable)
 			.where(
-				and(
-					eq(productsTable.storeId, storeId),
-					eq(productsTable.name, 'Paracetamol 650mg Tablets')
-				)
+				and(eq(productsTable.storeId, storeId), eq(productsTable.name, 'Paracetamol 650mg Tablets'))
 			)
 			.limit(1);
 

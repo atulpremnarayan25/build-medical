@@ -167,7 +167,9 @@ describe('Phase 5: Multi-Tenant E-Commerce Storefront Engine', () => {
 
 			await db.delete(syncOutboxTable).where(inArray(syncOutboxTable.storeId, storeIds));
 			await db.delete(customersTable).where(inArray(customersTable.storeId, storeIds));
-			await db.delete(invoiceSequencesTable).where(inArray(invoiceSequencesTable.storeId, storeIds));
+			await db
+				.delete(invoiceSequencesTable)
+				.where(inArray(invoiceSequencesTable.storeId, storeIds));
 
 			const prods = await db
 				.select({ id: productsTable.id })
@@ -284,13 +286,19 @@ describe('Phase 5: Multi-Tenant E-Commerce Storefront Engine', () => {
 		expect(sale.status).toBe('online_pending');
 		expect(sale.notes).toContain('Sunrise Apartments');
 
-		// Verify customer was created/linked for Store RK
+		// Verify unauthenticated storefront order remains walk-in (customerId = null)
+		// so unverified phone numbers cannot attach unpaid credit debt to a Khata party
+		expect(sale.customerId).toBeNull();
+		expect(sale.patientName).toBe('Aarav Sharma');
+		expect(sale.notes).toContain('9988776655');
+
 		const [cust] = await db
 			.select()
 			.from(customersTable)
-			.where(and(eq(customersTable.storeId, storeRK.id), eq(customersTable.contactPhone, '9988776655')));
-		expect(cust).toBeDefined();
-		expect(cust.name).toBe('Aarav Sharma');
+			.where(
+				and(eq(customersTable.storeId, storeRK.id), eq(customersTable.contactPhone, '9988776655'))
+			);
+		expect(cust).toBeUndefined();
 
 		// Verify inventory was deducted by 2
 		const [updatedBatch] = await db
