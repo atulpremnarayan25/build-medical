@@ -1,5 +1,5 @@
 {
-  "id": "ed5ac261-cb4a-4fb9-ab29-fbffeaa7d11a",
+  "id": "29b56355-ddc7-4313-a3e1-aecc56ab27ba",
   "prevId": "c693cca0-f85f-45e1-96c6-732f87374d3b",
   "version": "7",
   "dialect": "postgresql",
@@ -2353,6 +2353,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "gstin": {
           "name": "gstin",
           "type": "text",
@@ -2367,6 +2379,19 @@
         },
         "drug_license_no_2": {
           "name": "drug_license_no_2",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invoice_prefix": {
+          "name": "invoice_prefix",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'INV'"
+        },
+        "invoice_terms": {
+          "name": "invoice_terms",
           "type": "text",
           "primaryKey": false,
           "notNull": false

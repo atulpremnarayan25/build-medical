@@ -1,8 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { saleService, purchaseService, batchService, customerService, supplierService } from '$lib/services';
+	import {
+		saleService,
+		purchaseService,
+		batchService,
+		customerService,
+		supplierService
+	} from '$lib/services';
 	import type { Sale, Purchase } from '$lib/types';
 	import { LoadingState, EmptyState, Badge, Button } from '$lib/components/common';
+	import DashboardSkeleton from './DashboardSkeleton.svelte';
 	import {
 		TrendingUp,
 		ShoppingCart,
@@ -55,8 +62,8 @@
 			const [
 				salesDashboard,
 				purchasesDashboard,
-				allSales,
-				allPurchases,
+				recentSalesPage,
+				recentPurchasesPage,
 				lowStock,
 				expired,
 				expiring,
@@ -64,8 +71,8 @@
 			] = await Promise.all([
 				saleService.getDashboardSummary(),
 				purchaseService.getDashboardSummary(),
-				saleService.getSales(),
-				purchaseService.getPurchases(),
+				saleService.getPaginatedSales({ page: 1, limit: 5 }),
+				purchaseService.getPaginatedPurchases({ page: 1, limit: 5 }),
 				batchService.getLowStockBatches(10),
 				batchService.getExpiredBatches(),
 				batchService.getExpiringBatches(90),
@@ -82,13 +89,9 @@
 				itemsSold: salesDashboard.todayItemsSold
 			};
 
-			recentSales = allSales
-				.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
-				.slice(0, 5);
+			recentSales = recentSalesPage?.items || [];
 
-			recentPurchases = allPurchases
-				.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
-				.slice(0, 5);
+			recentPurchases = recentPurchasesPage?.items || [];
 
 			stockAlerts = {
 				lowStock: lowStock.length,
@@ -107,53 +110,32 @@
 </script>
 
 {#if loading}
-	<LoadingState message="Loading dashboard intelligence..." />
+	<DashboardSkeleton />
 {:else if error}
 	<EmptyState title="Error Loading Dashboard" message={error} />
 {:else}
-	<div class="space-y-6">
-		<!-- Axiscare Portal Header Banner (Signature Gradient from Reference) -->
-		<div
-			class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#196575] via-[#298699] to-[#61b6c6] p-6 sm:p-7 text-white shadow-lg"
-		>
-			<div
-				class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl"
-			></div>
-
-			<div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-				<div>
-					<div
-						class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold tracking-wider uppercase text-white backdrop-blur-xs border border-white/20 mb-2.5"
-					>
-						<Shield size={13} class="text-teal-200" />
-						<span>Axiscare Clinical & Wholesale Hub</span>
-					</div>
-					<h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-						Welcome to Axiscare Portal
-					</h1>
-					<p class="mt-1.5 text-xs sm:text-sm text-teal-50/90 max-w-xl">
-						Monitor real-time patient dispensing, supplier inward GRN, batch expiries, and store ledgers.
-					</p>
-				</div>
-
-				<div class="flex flex-wrap items-center gap-3">
-					<button
-						type="button"
-						onclick={() => goto('/sales/new')}
-						class="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-[#2dd4bf] px-4 py-2.5 text-xs font-bold text-slate-900 shadow-md hover:bg-teal-300 active:scale-95 transition-all"
-					>
-						<Receipt size={16} />
-						<span>+ New Sale Bill</span>
-					</button>
-					<button
-						type="button"
-						onclick={() => goto('/purchases/new')}
-						class="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-white/25 active:scale-95 transition-all"
-					>
-						<Package size={16} />
-						<span>+ Inward Stock</span>
-					</button>
-				</div>
+	<div class="space-y-5">
+		<!-- Page Header & Quick Launch -->
+		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<div>
+				<h1 class="text-xl font-bold text-text-primary">Executive Dashboard</h1>
+				<p class="text-xs text-text-muted">
+					Real-time pharmacy sales, inventory health, and cash flow
+				</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-2 text-xs">
+				<Button variant="primary" size="sm" onclick={() => goto('/sales/new')}>
+					<Plus size={14} class="mr-1" />
+					<span>+ New Sale (POS)</span>
+				</Button>
+				<Button variant="secondary" size="sm" onclick={() => goto('/purchases/new')}>
+					<Plus size={14} class="mr-1" />
+					<span>+ Inward GRN</span>
+				</Button>
+				<Button variant="outline" size="sm" onclick={() => goto('/inventory/products/new')}>
+					<Package size={14} class="mr-1" />
+					<span>+ Product</span>
+				</Button>
 			</div>
 		</div>
 
@@ -162,9 +144,11 @@
 			<!-- Today's Sales -->
 			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
 				<div class="flex items-center justify-between">
-					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Sales</span>
-					<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 border border-teal-100">
-						<TrendingUp size={18} />
+					<span class="text-xs font-semibold text-text-muted">Today's Revenue</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-light text-accent"
+					>
+						<TrendingUp size={16} />
 					</div>
 				</div>
 				<div class="mt-3">
@@ -204,9 +188,11 @@
 			<!-- Total Receivables -->
 			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
 				<div class="flex items-center justify-between">
-					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Outstanding Receivables</span>
-					<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-						<ArrowDownRight size={18} />
+					<span class="text-xs font-semibold text-text-muted">Customer Receivables</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-success-light text-success"
+					>
+						<ArrowDownRight size={16} />
 					</div>
 				</div>
 				<div class="mt-3">
@@ -217,17 +203,17 @@
 						})}
 					</span>
 				</div>
-				<div class="mt-1 text-xs text-emerald-600 font-medium">
-					From chemists & patients
-				</div>
+				<div class="mt-1 text-[11px] text-text-muted">Pending customer credit collection</div>
 			</div>
 
 			<!-- Total Payables -->
 			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:shadow-md transition-shadow">
 				<div class="flex items-center justify-between">
-					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Payables Due</span>
-					<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-						<ArrowUpRight size={18} />
+					<span class="text-xs font-semibold text-text-muted">Supplier Payables</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-warning-light text-warning"
+					>
+						<ArrowUpRight size={16} />
 					</div>
 				</div>
 				<div class="mt-3">
@@ -238,9 +224,7 @@
 						})}
 					</span>
 				</div>
-				<div class="mt-1 text-xs text-amber-600 font-medium">
-					To medicine distributors
-				</div>
+				<div class="mt-1 text-[11px] text-text-muted">Outstanding dues to distributors</div>
 			</div>
 		</div>
 
@@ -250,12 +234,17 @@
 			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-8 flex flex-col justify-between">
 				<div class="flex items-center justify-between mb-4">
 					<div class="flex items-center gap-2">
-						<span class="h-2 w-2 rounded-full bg-teal-600"></span>
-						<h3 class="text-sm font-bold text-slate-900 tracking-tight">Real-Time Stock Alerts</h3>
+						<AlertTriangle size={16} class="text-warning" />
+						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
+							Stock & Compliance Radar
+						</h3>
 					</div>
-					<a href="/inventory/batches" class="text-xs font-semibold text-teal-600 hover:text-teal-700 flex items-center gap-1 transition-colors">
-						<span>Batches Directory</span>
-						<ArrowRight size={13} />
+					<a
+						href="/inventory/batches"
+						class="flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+					>
+						<span>Batches View</span>
+						<ArrowRight size={12} />
 					</a>
 				</div>
 
@@ -326,11 +315,12 @@
 				</div>
 			</div>
 
-			<!-- Quick Actions Panel (Approx 30% width) -->
-			<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs lg:col-span-4 flex flex-col justify-between">
-				<div class="flex items-center gap-2 mb-3">
-					<span class="h-2 w-2 rounded-full bg-blue-600"></span>
-					<h3 class="text-sm font-bold text-slate-900 tracking-tight">Express Actions</h3>
+			<!-- Quick Actions Panel -->
+			<div class="rounded-xl border border-border bg-surface shadow-2xs">
+				<div class="border-b border-border px-4 py-3">
+					<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
+						Operational Shortcuts
+					</h3>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
 					<a
@@ -394,10 +384,10 @@
 			<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
 				<div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
 					<div class="flex items-center gap-2">
-						<div class="flex h-6 w-6 items-center justify-center rounded-full bg-teal-600 text-white text-[11px] font-bold">
-							<Receipt size={12} />
-						</div>
-						<h3 class="text-sm font-bold text-slate-900">Recent Invoices</h3>
+						<Receipt size={16} class="text-accent" />
+						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
+							Recent Invoices
+						</h3>
 					</div>
 					<a href="/sales" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors">
 						<span>View All</span>
@@ -406,7 +396,9 @@
 				</div>
 				<div class="overflow-x-auto">
 					<table class="w-full text-left text-xs">
-						<thead class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+						<thead
+							class="border-b border-border bg-surface-secondary text-[11px] font-semibold text-text-muted uppercase"
+						>
 							<tr>
 								<th class="px-4 py-3">INV NO</th>
 								<th class="px-4 py-3">CUSTOMER / CLIENT</th>
@@ -417,25 +409,40 @@
 						<tbody class="divide-y divide-slate-100">
 							{#if recentSales.length === 0}
 								<tr>
-									<td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">No recent sales records.</td>
+									<td colspan="4" class="px-4 py-6 text-center text-text-muted"
+										>No recent sales recorded.</td
+									>
 								</tr>
 							{:else}
 								{#each recentSales as sale (sale.id)}
-									<tr class="transition-colors hover:bg-teal-50/40 cursor-pointer" onclick={() => goto(`/sales/${sale.id}`)}>
-										<td class="px-4 py-3 font-mono font-bold text-teal-700 whitespace-nowrap">{sale.invoiceNumber}</td>
-										<td class="px-4 py-3 font-medium text-slate-800 max-w-[150px] truncate">
-											{sale.customerName || sale.customerId || 'Walk-in Customer'}
+									<tr
+										class="cursor-pointer transition-colors hover:bg-surface-hover"
+										onclick={() => goto(`/sales/${sale.id}`)}
+									>
+										<td class="px-3 py-2.5 font-mono font-bold whitespace-nowrap text-accent"
+											>{sale.invoiceNumber}</td
+										>
+										<td class="max-w-[140px] truncate px-3 py-2.5 font-medium text-text-primary">
+											{sale.customerName || sale.customerId || 'Walk-in'}
 										</td>
-										<td class="px-4 py-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+										<td
+											class="px-3 py-2.5 text-right font-mono font-bold text-text-primary tabular-nums"
+										>
 											₹{sale.grandTotal.toFixed(2)}
 										</td>
 										<td class="px-4 py-3 text-center">
 											<Badge
-												variant={sale.paymentStatus === 'paid' ? 'success' : sale.paymentStatus === 'partial' ? 'warning' : 'danger'}
+												variant={sale.status === 'cancelled'
+													? 'danger'
+													: sale.paymentStatus === 'paid'
+														? 'success'
+														: sale.paymentStatus === 'partial'
+															? 'warning'
+															: 'danger'}
 												size="sm"
 												dot
 											>
-												{sale.paymentStatus}
+												{sale.status === 'cancelled' ? 'cancelled' : sale.paymentStatus}
 											</Badge>
 										</td>
 									</tr>
@@ -450,19 +457,19 @@
 			<div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
 				<div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
 					<div class="flex items-center gap-2">
-						<div class="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-white text-[11px] font-bold">
-							<ShoppingCart size={12} />
-						</div>
-						<h3 class="text-sm font-bold text-slate-900">Recent Inward Purchases</h3>
+						<ShoppingCart size={16} class="text-info" />
+						<h3 class="text-xs font-bold tracking-wider text-text-primary uppercase">
+							Recent Inward Purchases
+						</h3>
 					</div>
-					<a href="/purchases" class="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">
-						<span>View All</span>
-						<ArrowRight size={12} />
-					</a>
+					<a href="/purchases" class="text-xs font-semibold text-accent hover:underline">View All</a
+					>
 				</div>
 				<div class="overflow-x-auto">
 					<table class="w-full text-left text-xs">
-						<thead class="border-b border-slate-100 bg-slate-50/40 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+						<thead
+							class="border-b border-border bg-surface-secondary text-[11px] font-semibold text-text-muted uppercase"
+						>
 							<tr>
 								<th class="px-4 py-3">GRN NO</th>
 								<th class="px-4 py-3">PHARMA SUPPLIER</th>
@@ -473,25 +480,40 @@
 						<tbody class="divide-y divide-slate-100">
 							{#if recentPurchases.length === 0}
 								<tr>
-									<td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">No inward purchase records.</td>
+									<td colspan="4" class="px-4 py-6 text-center text-text-muted"
+										>No recent inward purchases.</td
+									>
 								</tr>
 							{:else}
 								{#each recentPurchases as purchase (purchase.id)}
-									<tr class="transition-colors hover:bg-blue-50/40 cursor-pointer" onclick={() => goto(`/purchases/${purchase.id}`)}>
-										<td class="px-4 py-3 font-mono font-bold text-blue-700 whitespace-nowrap">{purchase.invoiceNumber}</td>
-										<td class="px-4 py-3 font-medium text-slate-800 max-w-[150px] truncate">
-											{purchase.supplierName || purchase.supplierId || 'Supplier Distributor'}
+									<tr
+										class="cursor-pointer transition-colors hover:bg-surface-hover"
+										onclick={() => goto(`/purchases/${purchase.id}`)}
+									>
+										<td class="px-3 py-2.5 font-mono font-bold whitespace-nowrap text-info"
+											>{purchase.invoiceNumber}</td
+										>
+										<td class="max-w-[140px] truncate px-3 py-2.5 font-medium text-text-primary">
+											{purchase.supplierName || purchase.supplierId || 'Supplier'}
 										</td>
-										<td class="px-4 py-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+										<td
+											class="px-3 py-2.5 text-right font-mono font-bold text-text-primary tabular-nums"
+										>
 											₹{purchase.grandTotal.toFixed(2)}
 										</td>
 										<td class="px-4 py-3 text-center">
 											<Badge
-												variant={purchase.paymentStatus === 'paid' ? 'success' : purchase.paymentStatus === 'partial' ? 'warning' : 'danger'}
+												variant={purchase.status === 'cancelled'
+													? 'danger'
+													: purchase.paymentStatus === 'paid'
+														? 'success'
+														: purchase.paymentStatus === 'partial'
+															? 'warning'
+															: 'danger'}
 												size="sm"
 												dot
 											>
-												{purchase.paymentStatus}
+												{purchase.status === 'cancelled' ? 'cancelled' : purchase.paymentStatus}
 											</Badge>
 										</td>
 									</tr>

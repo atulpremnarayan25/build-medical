@@ -2,13 +2,24 @@
 	import { onMount } from 'svelte';
 	import { PageHeader, LoadingState, Button } from '$lib/components/common/index.js';
 	import { formatCurrency, formatDate } from '$lib/utils/formatters.js';
-	import { FileSpreadsheet, Printer, Search, ArrowUpRight, Filter, Calendar, TrendingUp, IndianRupee, FileText } from '@lucide/svelte';
+	import {
+		FileSpreadsheet,
+		Printer,
+		Search,
+		ArrowUpRight,
+		Filter,
+		Calendar,
+		TrendingUp,
+		IndianRupee,
+		FileText
+	} from '@lucide/svelte';
 
 	interface SalesReportItem {
 		id: string;
 		date: string;
 		invoiceNumber: string;
 		saleType: string;
+		status?: string;
 		customerId: string | null;
 		customerName: string | null;
 		customerGstin: string | null;
@@ -32,6 +43,7 @@
 	let toDate = $state('');
 	let saleTypeFilter = $state('all');
 	let paymentStatusFilter = $state('all');
+	let statusFilter = $state('all');
 
 	function setDateRange(preset: string) {
 		datePreset = preset;
@@ -68,6 +80,7 @@
 			if (toDate) params.append('to', toDate);
 			if (saleTypeFilter !== 'all') params.append('saleType', saleTypeFilter);
 			if (paymentStatusFilter !== 'all') params.append('paymentStatus', paymentStatusFilter);
+			if (statusFilter !== 'all') params.append('status', statusFilter);
 
 			const res = await fetch(`/api/reports/sales?${params.toString()}`);
 			if (res.ok) {
@@ -97,11 +110,12 @@
 		})
 	);
 
-	let totalTurnover = $derived(filteredSales.reduce((acc, s) => acc + s.totalAmount, 0));
-	let totalTaxable = $derived(filteredSales.reduce((acc, s) => acc + s.subtotal, 0));
-	let totalGst = $derived(filteredSales.reduce((acc, s) => acc + s.gstAmount, 0));
-	let totalCollected = $derived(filteredSales.reduce((acc, s) => acc + s.amountPaidAtSale, 0));
-	let totalDue = $derived(filteredSales.reduce((acc, s) => acc + s.dueAmount, 0));
+	let activeSales = $derived(filteredSales.filter((s) => s.status !== 'cancelled'));
+	let totalTurnover = $derived(activeSales.reduce((acc, s) => acc + s.totalAmount, 0));
+	let totalTaxable = $derived(activeSales.reduce((acc, s) => acc + s.subtotal, 0));
+	let totalGst = $derived(activeSales.reduce((acc, s) => acc + s.gstAmount, 0));
+	let totalCollected = $derived(activeSales.reduce((acc, s) => acc + s.amountPaidAtSale, 0));
+	let totalDue = $derived(activeSales.reduce((acc, s) => acc + s.dueAmount, 0));
 
 	function exportToCSV() {
 		const headers = [
@@ -116,7 +130,8 @@
 			'Total Amount',
 			'Paid Amount',
 			'Due Amount',
-			'Status'
+			'Payment Status',
+			'Invoice Status'
 		];
 		const rows = filteredSales.map((s) => [
 			s.invoiceNumber,
@@ -130,10 +145,13 @@
 			s.totalAmount.toFixed(2),
 			s.amountPaidAtSale.toFixed(2),
 			s.dueAmount.toFixed(2),
-			s.paymentStatus.toUpperCase()
+			s.paymentStatus.toUpperCase(),
+			(s.status || 'completed').toUpperCase()
 		]);
 
-		const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+		const csvContent =
+			'data:text/csv;charset=utf-8,' +
+			[headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
 		const encodedUri = encodeURI(csvContent);
 		const link = document.createElement('a');
 		link.setAttribute('href', encodedUri);
@@ -156,7 +174,12 @@
 	>
 		{#snippet actions()}
 			<div class="flex gap-2">
-				<Button variant="secondary" size="sm" onclick={exportToCSV} disabled={filteredSales.length === 0}>
+				<Button
+					variant="secondary"
+					size="sm"
+					onclick={exportToCSV}
+					disabled={filteredSales.length === 0}
+				>
 					<FileSpreadsheet size={14} class="mr-1 text-success" />
 					<span>Export CSV</span>
 				</Button>
@@ -169,10 +192,12 @@
 	</PageHeader>
 
 	<!-- Filters Strip -->
-	<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs space-y-3">
+	<div class="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-2xs">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<!-- Date Range Presets -->
-			<div class="flex items-center gap-1 rounded-lg border border-border bg-surface-secondary p-1 text-xs">
+			<div
+				class="flex items-center gap-1 rounded-lg border border-border bg-surface-secondary p-1 text-xs"
+			>
 				<button
 					type="button"
 					class="rounded-md px-2.5 py-1 font-medium transition-all {datePreset === 'today'
@@ -258,6 +283,16 @@
 					<option value="partial">Partially Paid</option>
 					<option value="credit">Unpaid / Khata Credit</option>
 				</select>
+
+				<select
+					bind:value={statusFilter}
+					onchange={loadReport}
+					class="rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-text-primary focus:border-accent focus:outline-none"
+				>
+					<option value="all">All Invoices (Active & Void)</option>
+					<option value="active">Active Only</option>
+					<option value="cancelled">Cancelled Only</option>
+				</select>
 			</div>
 		</div>
 
@@ -276,7 +311,9 @@
 	<!-- Metric KPI Cards -->
 	<div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
 		<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-			<div class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Total Gross Turnover</div>
+			<div class="text-[10px] font-bold tracking-wider text-text-muted uppercase">
+				Total Gross Turnover
+			</div>
 			<div class="mt-1 font-mono text-lg font-bold text-text-primary tabular-nums">
 				{formatCurrency(totalTurnover)}
 			</div>
@@ -284,7 +321,9 @@
 		</div>
 
 		<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-			<div class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Taxable Turnover</div>
+			<div class="text-[10px] font-bold tracking-wider text-text-muted uppercase">
+				Taxable Turnover
+			</div>
 			<div class="mt-1 font-mono text-lg font-bold text-text-primary tabular-nums">
 				{formatCurrency(totalTaxable)}
 			</div>
@@ -292,7 +331,9 @@
 		</div>
 
 		<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-			<div class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Total GST Output</div>
+			<div class="text-[10px] font-bold tracking-wider text-text-muted uppercase">
+				Total GST Output
+			</div>
 			<div class="mt-1 font-mono text-lg font-bold text-accent tabular-nums">
 				{formatCurrency(totalGst)}
 			</div>
@@ -300,7 +341,9 @@
 		</div>
 
 		<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-			<div class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Realized Inflow</div>
+			<div class="text-[10px] font-bold tracking-wider text-text-muted uppercase">
+				Realized Inflow
+			</div>
 			<div class="mt-1 font-mono text-lg font-bold text-success tabular-nums">
 				{formatCurrency(totalCollected)}
 			</div>
@@ -308,7 +351,9 @@
 		</div>
 
 		<div class="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-			<div class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Debtor Credit Due</div>
+			<div class="text-[10px] font-bold tracking-wider text-text-muted uppercase">
+				Debtor Credit Due
+			</div>
 			<div class="mt-1 font-mono text-lg font-bold text-danger tabular-nums">
 				{formatCurrency(totalDue)}
 			</div>
@@ -321,13 +366,15 @@
 		<LoadingState message="Generating sales register from ledger..." />
 	{:else if filteredSales.length === 0}
 		<div class="rounded-xl border border-border bg-surface p-8 text-center text-xs text-text-muted">
-			<FileText size={32} class="mx-auto mb-2 opacity-40 text-text-muted" />
+			<FileText size={32} class="mx-auto mb-2 text-text-muted opacity-40" />
 			No sales invoices match the selected date range and filters.
 		</div>
 	{:else}
 		<div class="overflow-x-auto rounded-xl border border-border bg-surface shadow-2xs">
 			<table class="w-full text-left text-xs">
-				<thead class="border-b border-border bg-surface-secondary text-[10px] font-bold uppercase tracking-wider text-text-muted">
+				<thead
+					class="border-b border-border bg-surface-secondary text-[10px] font-bold tracking-wider text-text-muted uppercase"
+				>
 					<tr>
 						<th class="px-3 py-2.5">Invoice #</th>
 						<th class="px-3 py-2.5">Date & Time</th>
@@ -344,12 +391,17 @@
 				</thead>
 				<tbody class="divide-y divide-border">
 					{#each filteredSales as sale}
-						<tr class="hover:bg-surface-hover transition-colors">
+						<tr class="transition-colors hover:bg-surface-hover {sale.status === 'cancelled' ? 'opacity-60 bg-surface-secondary/40' : ''}">
 							<td class="px-3 py-2 font-mono font-bold text-accent">
-								<a href={`/sales/${sale.id}`} class="hover:underline flex items-center gap-1">
-									<span>{sale.invoiceNumber}</span>
+								<a href={`/sales/${sale.id}`} class="flex items-center gap-1 hover:underline">
+									<span class={sale.status === 'cancelled' ? 'line-through text-text-muted' : ''}>{sale.invoiceNumber}</span>
 									<ArrowUpRight size={10} class="opacity-60" />
 								</a>
+								{#if sale.status === 'cancelled'}
+									<span class="mt-0.5 inline-block rounded bg-danger-light px-1 py-0.2 text-[9px] font-bold tracking-wider text-danger uppercase">
+										VOID / CANCELLED
+									</span>
+								{/if}
 							</td>
 							<td class="px-3 py-2 font-mono text-[11px] text-text-secondary">
 								{formatDate(sale.date)}
@@ -365,17 +417,33 @@
 								</span>
 							</td>
 							<td class="px-3 py-2">
-								<div class="font-medium text-text-primary">{sale.customerName || 'Walk-in Retail Customer'}</div>
+								<div class="font-medium text-text-primary">
+									{sale.customerName || 'Walk-in Retail Customer'}
+								</div>
 								{#if sale.customerGstin}
-									<div class="font-mono text-[10px] text-text-muted">GSTIN: {sale.customerGstin}</div>
+									<div class="font-mono text-[10px] text-text-muted">
+										GSTIN: {sale.customerGstin}
+									</div>
 								{/if}
 							</td>
 							<td class="px-3 py-2 text-center font-mono">{sale.itemsCount}</td>
-							<td class="px-3 py-2 text-right font-mono tabular-nums text-text-secondary">{formatCurrency(sale.subtotal)}</td>
-							<td class="px-3 py-2 text-right font-mono tabular-nums text-text-secondary">{formatCurrency(sale.gstAmount)}</td>
-							<td class="px-3 py-2 text-right font-mono font-bold tabular-nums text-text-primary">{formatCurrency(sale.totalAmount)}</td>
-							<td class="px-3 py-2 text-right font-mono tabular-nums text-success">{formatCurrency(sale.amountPaidAtSale)}</td>
-							<td class="px-3 py-2 text-right font-mono font-bold tabular-nums {sale.dueAmount > 0 ? 'text-danger' : 'text-text-muted'}">
+							<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums"
+								>{formatCurrency(sale.subtotal)}</td
+							>
+							<td class="px-3 py-2 text-right font-mono text-text-secondary tabular-nums"
+								>{formatCurrency(sale.gstAmount)}</td
+							>
+							<td class="px-3 py-2 text-right font-mono font-bold text-text-primary tabular-nums"
+								>{formatCurrency(sale.totalAmount)}</td
+							>
+							<td class="px-3 py-2 text-right font-mono text-success tabular-nums"
+								>{formatCurrency(sale.amountPaidAtSale)}</td
+							>
+							<td
+								class="px-3 py-2 text-right font-mono font-bold tabular-nums {sale.dueAmount > 0
+									? 'text-danger'
+									: 'text-text-muted'}"
+							>
 								{formatCurrency(sale.dueAmount)}
 							</td>
 							<td class="px-3 py-2 text-center">
@@ -393,16 +461,29 @@
 						</tr>
 					{/each}
 				</tbody>
-				<tfoot class="border-t-2 border-border bg-surface-secondary font-bold text-xs">
+				<tfoot class="border-t-2 border-border bg-surface-secondary text-xs font-bold">
 					<tr>
-						<td colspan="5" class="px-3 py-2.5 text-right uppercase tracking-wider text-[10px] text-text-muted">
+						<td
+							colspan="5"
+							class="px-3 py-2.5 text-right text-[10px] tracking-wider text-text-muted uppercase"
+						>
 							Total Summary:
 						</td>
-						<td class="px-3 py-2.5 text-right font-mono tabular-nums text-text-primary">{formatCurrency(totalTaxable)}</td>
-						<td class="px-3 py-2.5 text-right font-mono tabular-nums text-accent">{formatCurrency(totalGst)}</td>
-						<td class="px-3 py-2.5 text-right font-mono tabular-nums text-text-primary">{formatCurrency(totalTurnover)}</td>
-						<td class="px-3 py-2.5 text-right font-mono tabular-nums text-success">{formatCurrency(totalCollected)}</td>
-						<td class="px-3 py-2.5 text-right font-mono tabular-nums text-danger">{formatCurrency(totalDue)}</td>
+						<td class="px-3 py-2.5 text-right font-mono text-text-primary tabular-nums"
+							>{formatCurrency(totalTaxable)}</td
+						>
+						<td class="px-3 py-2.5 text-right font-mono text-accent tabular-nums"
+							>{formatCurrency(totalGst)}</td
+						>
+						<td class="px-3 py-2.5 text-right font-mono text-text-primary tabular-nums"
+							>{formatCurrency(totalTurnover)}</td
+						>
+						<td class="px-3 py-2.5 text-right font-mono text-success tabular-nums"
+							>{formatCurrency(totalCollected)}</td
+						>
+						<td class="px-3 py-2.5 text-right font-mono text-danger tabular-nums"
+							>{formatCurrency(totalDue)}</td
+						>
 						<td></td>
 					</tr>
 				</tfoot>

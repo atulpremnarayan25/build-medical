@@ -20,6 +20,7 @@ dist/
 .env.*
 !.env.example
 !.env.test
+!.env.production.example
 
 # SQLite & Database Dumps
 data/
@@ -28,6 +29,8 @@ data/
 *.db-shm
 *.sqlite
 *.sqlite3
+backups/*.sql.gz
+backups/*.sql
 
 # Logs & PID files
 *.log
@@ -48,8 +51,13 @@ Thumbs.db
 .claude/
 .reticle/
 .reticle.json
+.playwright-cli/
 .impeccable/
 .opencode/
+/shannon/
+/graphify-out/
+/build-med-plans/
+/screenshots/
 /palace/
 /roster-backups/
 /files/

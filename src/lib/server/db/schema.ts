@@ -47,16 +47,29 @@ const createdAt = {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 };
 
-/** §1 stores — forward-compatibility; v1 assumes exactly one row. */
-export const storesTable = pgTable('stores', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	name: text('name').notNull(),
-	address: text('address'),
-	gstin: text('gstin'),
-	drugLicenseNo: text('drug_license_no'),
-	drugLicenseNo2: text('drug_license_no_2'),
-	...createdAt
-});
+/** §1 stores — forward-compatibility; multi-tenant store identities. */
+export const storesTable = pgTable(
+	'stores',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		name: text('name').notNull(),
+		slug: text('slug').notNull().default('main-store'),
+		description: text('description'),
+		logoUrl: text('logo_url'),
+		bannerUrl: text('banner_url'),
+		isActive: boolean('is_active').notNull().default(true),
+		address: text('address'),
+		phone: text('phone'),
+		email: text('email'),
+		gstin: text('gstin'),
+		drugLicenseNo: text('drug_license_no'),
+		drugLicenseNo2: text('drug_license_no_2'),
+		invoicePrefix: text('invoice_prefix').default('INV'),
+		invoiceTerms: text('invoice_terms'),
+		...createdAt
+	},
+	(t) => [uniqueIndex('stores_slug_uq').on(t.slug)]
+);
 
 /** §2 users */
 export const usersTable = pgTable(
@@ -123,8 +136,9 @@ export const productsTable = pgTable(
 	},
 	(t) => [
 		index('products_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
-		uniqueIndex('products_barcode_uq')
-			.on(t.barcode)
+		index('products_store_name_idx').on(t.storeId, t.name),
+		uniqueIndex('products_store_barcode_uq')
+			.on(t.storeId, t.barcode)
 			.where(sql`barcode IS NOT NULL`)
 	]
 );
@@ -197,7 +211,7 @@ export const batchStockEventsTable = pgTable(
 	(t) => [index('batch_stock_events_batch_created_idx').on(t.batchId, t.createdAt)]
 );
 
-/** §7 suppliers — payable balance is derived, never stored. */
+/** §7 suppliers — payable balance is tracked and derived via ledger. */
 export const suppliersTable = pgTable(
 	'suppliers',
 	{
@@ -206,14 +220,34 @@ export const suppliersTable = pgTable(
 			.notNull()
 			.references(() => storesTable.id),
 		name: text('name').notNull(),
+		code: text('code'),
 		contactPhone: text('contact_phone'),
+		telephone: text('telephone'),
 		address: text('address'),
+		city: text('city'),
+		pinCode: text('pin_code'),
 		gstin: text('gstin'),
+		stateCode: text('state_code'),
+		stateName: text('state_name'),
+		panNo: text('pan_no'),
+		drugLicenseNo1: text('drug_license_no_1'),
+		drugLicenseNo2: text('drug_license_no_2'),
+		drugLicenseExpiry: date('drug_license_expiry', { mode: 'string' }),
+		fssaiLicenseNo: text('fssai_license_no'),
+		tdsApplicable: boolean('tds_applicable').default(false),
+		creditDays: integer('credit_days').default(21),
+		openingBalance: numeric('opening_balance').default('0'),
+		contactPerson: text('contact_person'),
+		remarks: text('remarks'),
+		outstandingBalance: numeric('outstanding_balance').notNull().default('0'),
 		isActive: boolean('is_active').notNull().default(true),
 		...createdAt,
 		...syncColumns
 	},
-	(t) => [index('suppliers_store_name_idx').on(t.storeId, t.name)]
+	(t) => [
+		index('suppliers_store_name_idx').on(t.storeId, t.name),
+		index('suppliers_code_idx').on(t.storeId, t.code)
+	]
 );
 
 /** §8 customers — khata balance is derived, never stored. */
@@ -225,16 +259,42 @@ export const customersTable = pgTable(
 			.notNull()
 			.references(() => storesTable.id),
 		name: text('name').notNull(),
+		code: text('code'),
 		contactPhone: text('contact_phone'),
+		telephone: text('telephone'),
+		mobileSms: text('mobile_sms'),
 		address: text('address'),
+		city: text('city'),
+		pinCode: text('pin_code'),
 		gstin: text('gstin'), // wholesale/B2B only
+		stateCode: text('state_code'),
+		stateName: text('state_name'),
+		panNo: text('pan_no'),
+		drugLicenseNo1: text('drug_license_no_1'),
+		drugLicenseNo2: text('drug_license_no_2'),
+		drugLicenseExpiry: date('drug_license_expiry', { mode: 'string' }),
+		fssaiLicenseNo: text('fssai_license_no'),
+		isComposite: boolean('is_composite').default(false),
+		billSeries: text('bill_series').default('T'),
+		salesRep: text('sales_rep'),
 		customerType: text('customer_type').notNull().default('retail'), // wholesale|retail
 		creditLimit: numeric('credit_limit'),
+		creditDays: integer('credit_days').default(30),
+		openingBalance: numeric('opening_balance').default('0'),
+		defaultAddAmount: numeric('default_add_amount').default('0'),
+		defaultAddDetail: text('default_add_detail'),
+		defaultLessAmount: numeric('default_less_amount').default('0'),
+		defaultLessDetail: text('default_less_detail'),
+		contactPerson: text('contact_person'),
+		remarks: text('remarks'),
 		isActive: boolean('is_active').notNull().default(true),
 		...createdAt,
 		...syncColumns
 	},
-	(t) => [index('customers_store_name_idx').on(t.storeId, t.name)]
+	(t) => [
+		index('customers_store_name_idx').on(t.storeId, t.name),
+		index('customers_code_idx').on(t.storeId, t.code)
+	]
 );
 
 /** §9 purchases + purchase_items */
@@ -251,13 +311,20 @@ export const purchasesTable = pgTable(
 		supplierInvoiceRef: text('supplier_invoice_ref').notNull(),
 		supplierInvoiceDate: date('supplier_invoice_date', { mode: 'string' }),
 		totalAmount: numeric('total_amount').notNull().default('0'),
+		status: text('status').notNull().default('confirmed'),
+		paymentStatus: text('payment_status').notNull().default('credit'),
+		paidAmount: numeric('paid_amount').notNull().default('0'),
+		dueAmount: numeric('due_amount').notNull().default('0'),
+		paymentMethod: text('payment_method').notNull().default('credit'),
+		notes: text('notes'),
 		createdBy: uuid('created_by').references(() => usersTable.id),
 		...createdAt,
 		...syncColumns
 	},
 	(t) => [
 		index('purchases_supplier_idx').on(t.supplierId),
-		index('purchases_created_idx').on(t.createdAt)
+		index('purchases_created_idx').on(t.createdAt),
+		index('purchases_store_created_idx').on(t.storeId, t.createdAt)
 	]
 );
 
@@ -287,7 +354,7 @@ export const salesTable = pgTable(
 		storeId: uuid('store_id')
 			.notNull()
 			.references(() => storesTable.id),
-		invoiceNumber: text('invoice_number').notNull().unique(),
+		invoiceNumber: text('invoice_number').notNull(),
 		customerId: uuid('customer_id').references(() => customersTable.id), // nullable: anonymous walk-in
 		patientName: text('patient_name'), // Rule 65 statutory patient details
 		prescriberName: text('prescriber_name'), // Rule 65 prescribing doctor
@@ -298,14 +365,17 @@ export const salesTable = pgTable(
 		gstAmount: numeric('gst_amount').notNull().default('0'),
 		totalAmount: numeric('total_amount').notNull().default('0'),
 		amountPaidAtSale: numeric('amount_paid_at_sale').notNull().default('0'),
+		status: text('status').notNull().default('confirmed'),
 		paymentStatus: text('payment_status').notNull().default('paid'), // paid|partial|credit
 		createdBy: uuid('created_by').references(() => usersTable.id),
 		...createdAt,
 		...syncColumns
 	},
 	(t) => [
+		uniqueIndex('sales_store_invoice_uq').on(t.storeId, t.invoiceNumber),
 		index('sales_customer_created_idx').on(t.customerId, t.createdAt), // khata ledger views
-		index('sales_created_idx').on(t.createdAt)
+		index('sales_created_idx').on(t.createdAt),
+		index('sales_store_created_idx').on(t.storeId, t.createdAt)
 	]
 );
 
@@ -352,6 +422,7 @@ export const paymentsTable = pgTable(
 		amount: numeric('amount').notNull(),
 		method: text('method').notNull().default('cash'), // cash|upi|bank_transfer|other
 		relatedSaleId: uuid('related_sale_id').references(() => salesTable.id),
+		relatedPurchaseId: uuid('related_purchase_id').references(() => purchasesTable.id),
 		notes: text('notes'),
 		createdBy: uuid('created_by').references(() => usersTable.id),
 		...createdAt,
@@ -360,6 +431,7 @@ export const paymentsTable = pgTable(
 	(t) => [
 		index('payments_customer_idx').on(t.customerId),
 		index('payments_supplier_idx').on(t.supplierId),
+		index('payments_purchase_idx').on(t.relatedPurchaseId),
 		index('payments_created_idx').on(t.createdAt)
 	]
 );
@@ -396,17 +468,21 @@ export const returnItemsTable = pgTable(
 );
 
 /** §13 invoice_sequences — per-node number ranges; no two nodes collide. */
-export const invoiceSequencesTable = pgTable('invoice_sequences', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	storeId: uuid('store_id')
-		.notNull()
-		.references(() => storesTable.id),
-	nodeId: text('node_id').notNull(),
-	rangeStart: bigint('range_start', { mode: 'number' }).notNull(),
-	rangeEnd: bigint('range_end', { mode: 'number' }).notNull(),
-	nextValue: bigint('next_value', { mode: 'number' }).notNull(),
-	allocatedAt: timestamp('allocated_at', { withTimezone: true }).notNull().defaultNow()
-});
+export const invoiceSequencesTable = pgTable(
+	'invoice_sequences',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		storeId: uuid('store_id')
+			.notNull()
+			.references(() => storesTable.id),
+		nodeId: text('node_id').notNull(),
+		rangeStart: bigint('range_start', { mode: 'number' }).notNull(),
+		rangeEnd: bigint('range_end', { mode: 'number' }).notNull(),
+		nextValue: bigint('next_value', { mode: 'number' }).notNull(),
+		allocatedAt: timestamp('allocated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [uniqueIndex('invoice_seq_store_node_uq').on(t.storeId, t.nodeId)]
+);
 
 /** §14 audit_log */
 export const auditLogTable = pgTable(
@@ -449,6 +525,7 @@ export const syncOutboxTable = pgTable(
 	'sync_outbox',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
+		storeId: uuid('store_id').references(() => storesTable.id),
 		tableName: text('table_name').notNull(),
 		rowId: uuid('row_id').notNull(),
 		operation: text('operation').notNull(), // insert|update|delete
@@ -458,6 +535,9 @@ export const syncOutboxTable = pgTable(
 		...createdAt
 	},
 	(t) => [
+		index('sync_outbox_store_target_pending_idx')
+			.on(t.storeId, t.targetNode, t.sentAt)
+			.where(sql`sent_at IS NULL`),
 		index('sync_outbox_pending_idx')
 			.on(t.targetNode, t.sentAt)
 			.where(sql`sent_at IS NULL`)

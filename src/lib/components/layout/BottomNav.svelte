@@ -4,7 +4,7 @@
 	import { setSidebarOpen } from '$lib/stores/appStore.svelte.js';
 
 	const navItems = [
-		{ label: 'Dash', href: '/', icon: LayoutDashboard },
+		{ label: 'Dash', href: '/dashboard', icon: LayoutDashboard },
 		{ label: 'Sale', href: '/sales', icon: ShoppingCart },
 		{ label: 'Stock', href: '/inventory', icon: Warehouse },
 		{ label: 'Customers', href: '/customers', icon: Users }
@@ -12,7 +12,7 @@
 
 	function isActive(href: string): boolean {
 		const pathname = page.url.pathname;
-		if (href === '/') return pathname === '/';
+		if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/';
 		return pathname.startsWith(href);
 	}
 </script>

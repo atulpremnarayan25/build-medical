@@ -3,12 +3,12 @@ import type { Supplier, CreateSupplierInput } from '$lib/types/index.js';
 
 export function createSupplierService(repo: SupplierRepository) {
 	return {
-		async getSuppliers(): Promise<Supplier[]> {
-			return repo.getAll();
+		async getSuppliers(storeId?: string): Promise<Supplier[]> {
+			return repo.getAll(storeId);
 		},
 
-		async getSupplier(id: string): Promise<Supplier | null> {
-			return repo.getById(id);
+		async getSupplier(id: string, storeId?: string): Promise<Supplier | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createSupplier(input: CreateSupplierInput): Promise<Supplier> {
@@ -27,8 +27,8 @@ export function createSupplierService(repo: SupplierRepository) {
 			return repo.delete(id);
 		},
 
-		async searchSuppliers(query: string): Promise<Supplier[]> {
-			return repo.search(query);
+		async searchSuppliers(query: string, storeId?: string): Promise<Supplier[]> {
+			return repo.search(query, storeId);
 		}
 	};
 }

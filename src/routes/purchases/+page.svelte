@@ -29,13 +29,14 @@
 	let currentPage = $state(1);
 	const itemsPerPage = 15;
 
-	// Metrics
-	let totalPurchasesCount = $derived(purchases.length);
-	let totalPurchasesAmount = $derived(purchases.reduce((acc, p) => acc + p.grandTotal, 0));
+	// Metrics (exclude cancelled purchases from monetary totals)
+	let activePurchases = $derived(purchases.filter((p) => p.status !== 'cancelled'));
+	let totalPurchasesCount = $derived(activePurchases.length);
+	let totalPurchasesAmount = $derived(activePurchases.reduce((acc, p) => acc + (p.grandTotal || 0), 0));
 	let totalPayablesDue = $derived(
-		purchases
+		activePurchases
 			.filter((p) => p.paymentStatus !== 'paid')
-			.reduce((acc, p) => acc + (p.dueAmount ?? p.grandTotal - (p.paidAmount ?? 0)), 0)
+			.reduce((acc, p) => acc + ((p.dueAmount ?? p.grandTotal - (p.paidAmount ?? 0)) || 0), 0)
 	);
 	let confirmedCount = $derived(purchases.filter((p) => p.status === 'confirmed').length);
 
@@ -45,8 +46,8 @@
 			const query = searchQuery.toLowerCase();
 			list = list.filter(
 				(p) =>
-					p.invoiceNumber.toLowerCase().includes(query) ||
-					p.supplierName.toLowerCase().includes(query) ||
+					(p.invoiceNumber || '').toLowerCase().includes(query) ||
+					(p.supplierName || '').toLowerCase().includes(query) ||
 					(p.notes && p.notes.toLowerCase().includes(query))
 			);
 		}
@@ -90,61 +91,103 @@
 	<!-- Page Header -->
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<div class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-0.5 text-[11px] font-bold text-blue-700 border border-blue-200/80 mb-1.5">
-				<ShoppingCart size={12} class="text-blue-600" />
-				<span>Axiscare Supplier & Inward Operations</span>
-			</div>
-			<h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Inward Purchases & GRN Hub</h1>
-			<p class="text-xs text-slate-500">Supplier bills, goods received notes, tax credits, and payables ledger</p>
+			<h1 class="text-xl font-bold text-text-primary">Inward Purchases & GRN Hub</h1>
+			<p class="text-xs text-text-muted">
+				Supplier bills, goods received notes, tax credits, and payables ledger
+			</p>
 		</div>
 		<div class="flex items-center gap-2">
-			<Button variant="royal" onclick={() => goto('/purchases/new')}>
-				<Plus size={16} class="mr-1.5" />
+			<Button variant="primary" size="sm" aria-label="New Purchase" onclick={() => goto('/purchases/new')}>
+				<Plus size={14} class="mr-1" />
 				<span>+ Inward GRN (Purchase)</span>
 			</Button>
 		</div>
 	</div>
 
 	<!-- Metric summary cards -->
-	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<!-- Total Inward Bills -->
-		<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:shadow-md transition-shadow">
-			<div class="flex items-center justify-between">
-				<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Inward Bills</span>
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-					<ShoppingCart size={18} />
+		<div class="bezel-outer">
+			<div class="bezel-inner p-4">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold text-text-muted">Total Inward Bills</span>
+					<div class="flex h-8 w-8 items-center justify-center rounded-lg bg-info-light text-info">
+						<ShoppingCart size={16} />
+					</div>
 				</div>
-			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
-				{totalPurchasesCount}
-			</div>
-			<div class="mt-1 text-xs text-slate-500 font-medium">Logged supplier consignments</div>
-		</div>
-
-		<!-- Total Volume -->
-		<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:shadow-md transition-shadow">
-			<div class="flex items-center justify-between">
-				<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Purchase Volume</span>
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 border border-teal-100">
-					<FileText size={18} />
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-text-primary tabular-nums"
+						>{totalPurchasesCount}</span
+					>
 				</div>
-			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-slate-900 tabular-nums">
-				₹{totalPurchasesAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+				<div class="mt-1 text-[11px] text-text-muted">Verified goods received notes</div>
 			</div>
 			<div class="mt-1 text-xs text-slate-500 font-medium">Gross inward batch cost</div>
 		</div>
 
-		<!-- Pending Payables -->
-		<div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs hover:shadow-md transition-shadow">
-			<div class="flex items-center justify-between">
-				<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Payables Due (Credit)</span>
-				<div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-					<CreditCard size={18} />
+		<!-- Total Volume -->
+		<div class="bezel-outer">
+			<div class="bezel-inner p-4">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold text-text-muted">Total Inward Volume</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-light text-accent"
+					>
+						<FileText size={16} />
+					</div>
 				</div>
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-text-primary tabular-nums">
+						₹{totalPurchasesAmount.toLocaleString('en-IN', {
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2
+						})}
+					</span>
+				</div>
+				<div class="mt-1 text-[11px] text-text-muted">Gross inventory procurement</div>
 			</div>
-			<div class="mt-3 font-mono text-2xl font-extrabold text-amber-600 tabular-nums">
-				₹{totalPayablesDue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+		</div>
+
+		<!-- Pending Payables -->
+		<div class="bezel-outer">
+			<div class="bezel-inner p-4">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold text-text-muted">Pending Payables</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-warning-light text-warning"
+					>
+						<CreditCard size={16} />
+					</div>
+				</div>
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-warning tabular-nums">
+						₹{totalPayablesDue.toLocaleString('en-IN', {
+							minimumFractionDigits: 2,
+							maximumFractionDigits: 2
+						})}
+					</span>
+				</div>
+				<div class="mt-1 text-[11px] text-text-muted">Khata balance owed to suppliers</div>
+			</div>
+		</div>
+
+		<!-- Stocked GRNs -->
+		<div class="bezel-outer">
+			<div class="bezel-inner p-4">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold text-text-muted">Confirmed GRNs</span>
+					<div
+						class="flex h-8 w-8 items-center justify-center rounded-lg bg-success-light text-success"
+					>
+						<CheckCircle2 size={16} />
+					</div>
+				</div>
+				<div class="mt-2 flex items-baseline gap-2">
+					<span class="font-mono text-2xl font-black text-success tabular-nums"
+						>{confirmedCount}</span
+					>
+				</div>
+				<div class="mt-1 text-[11px] text-text-muted">Batches active in stock</div>
 			</div>
 			<div class="mt-1 text-xs text-amber-600 font-medium">Due to medicine distributors</div>
 		</div>
@@ -165,10 +208,14 @@
 	</div>
 
 	<!-- Toolbar & Filters -->
-	<div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+	<div
+		class="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between"
+	>
 		<div class="relative w-full sm:max-w-md">
-			<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-				<Search size={16} />
+			<div
+				class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-text-muted"
+			>
+				<Search size={15} />
 			</div>
 			<input
 				type="text"
@@ -209,13 +256,19 @@
 	{:else if error}
 		<EmptyState title="Error Loading Purchases" message={error} />
 	{:else if purchases.length === 0}
-		<EmptyState title="No Purchase Entries" message="Log your first supplier bill to receive batches into inventory.">
+		<EmptyState
+			title="No Purchase Entries"
+			message="Log your first supplier bill to receive batches into inventory."
+		>
 			{#snippet action()}
 				<Button variant="primary" onclick={() => goto('/purchases/new')}>+ New Purchase</Button>
 			{/snippet}
 		</EmptyState>
 	{:else if filteredPurchases.length === 0}
-		<EmptyState title="No Matching Purchases" message="No purchases match your search and filter criteria." />
+		<EmptyState
+			title="No Matching Purchases"
+			message="No purchases match your search and filter criteria."
+		/>
 	{:else}
 		<DataTable
 			items={paginatedPurchases}
@@ -234,15 +287,18 @@
 				<td class="px-4 py-2.5 font-medium whitespace-nowrap">
 					<a
 						href="/purchases/{purchase.id}"
-						class="flex items-center gap-1.5 font-mono font-bold text-accent hover:underline group"
+						class="group flex items-center gap-1.5 font-mono font-bold text-accent hover:underline"
 					>
 						<span>{purchase.invoiceNumber}</span>
-						<ArrowUpRight size={12} class="opacity-0 group-hover:opacity-100 transition-opacity text-accent" />
+						<ArrowUpRight
+							size={12}
+							class="text-accent opacity-0 transition-opacity group-hover:opacity-100"
+						/>
 					</a>
 				</td>
 
 				<!-- Date -->
-				<td class="px-4 py-2.5 text-xs text-text-secondary whitespace-nowrap">
+				<td class="px-4 py-2.5 text-xs whitespace-nowrap text-text-secondary">
 					{new Date(purchase.invoiceDate).toLocaleDateString('en-IN', {
 						day: '2-digit',
 						month: 'short',
@@ -251,12 +307,14 @@
 				</td>
 
 				<!-- Supplier -->
-				<td class="max-w-[200px] truncate px-4 py-2.5 font-medium text-xs text-text-primary">
+				<td class="max-w-[200px] truncate px-4 py-2.5 text-xs font-medium text-text-primary">
 					{purchase.supplierName || purchase.supplierId || 'Supplier'}
 				</td>
 
 				<!-- Grand Total -->
-				<td class="px-4 py-2.5 text-right font-mono text-xs font-bold text-text-primary tabular-nums">
+				<td
+					class="px-4 py-2.5 text-right font-mono text-xs font-bold text-text-primary tabular-nums"
+				>
 					₹{purchase.grandTotal.toFixed(2)}
 				</td>
 

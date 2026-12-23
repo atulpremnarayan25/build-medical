@@ -1,6 +1,4 @@
 import type { SyncStatus, Theme } from '$lib/types/app.js';
-import type { SubscriptionDetails } from '$lib/types/subscription.js';
-import { subscriptionService } from '$lib/services/subscriptionService.js';
 import { browser } from '$app/environment';
 
 // Reactive state
@@ -10,15 +8,18 @@ let lastSyncAt: string | null = $state(null);
 let theme: Theme = $state('light');
 let sidebarCollapsed: boolean = $state(false);
 let sidebarOpen: boolean = $state(false); // for mobile overlay
-let currentSubscription: SubscriptionDetails = $state(subscriptionService.getSubscription());
 
-// Force light mode on client
+// Initialize theme from localStorage on client (matches app.html inline script to prevent FOUC)
 if (browser) {
 	try {
-		localStorage.setItem('theme', 'light');
-		theme = 'light';
-		applyTheme('light');
-	} catch (e) {
+		const savedTheme = localStorage.getItem('theme') as Theme | null;
+		const initialTheme: Theme =
+			savedTheme === 'dark' || savedTheme === 'light' || savedTheme === 'system'
+				? savedTheme
+				: 'system';
+		theme = initialTheme;
+		applyTheme(initialTheme);
+	} catch {
 		// Ignore storage errors
 	}
 }
@@ -30,18 +31,6 @@ function applyTheme(_t: Theme): void {
 }
 
 // Getter functions
-export function getSubscription(): SubscriptionDetails {
-	return currentSubscription;
-}
-export function isSubscriptionActive(): boolean {
-	return currentSubscription.status === 'active' || currentSubscription.status === 'trialing';
-}
-export function refreshSubscription(): void {
-	currentSubscription = subscriptionService.getSubscription();
-}
-export function setSubscription(details: SubscriptionDetails): void {
-	currentSubscription = details;
-}
 export function getSyncStatus(): SyncStatus {
 	return syncStatus;
 }
@@ -75,9 +64,11 @@ export function setTheme(_newTheme?: Theme): void {
 	theme = 'light';
 	if (browser) {
 		try {
-			localStorage.setItem('theme', 'light');
-		} catch (e) {}
-		applyTheme('light');
+			localStorage.setItem('theme', newTheme);
+		} catch {
+			// Ignore storage errors
+		}
+		applyTheme(newTheme);
 	}
 }
 export function toggleTheme(): void {

@@ -6,6 +6,8 @@ import type { createSaleService } from './saleService.js';
 import type { createPurchaseService } from './purchaseService.js';
 import type { createLedgerService } from './ledgerService.js';
 
+import { toPaise, paiseToRupees } from '$lib/utils/money.js';
+
 export function createPaymentService(
 	repo: PaymentRepository,
 	internalCustomerService?: ReturnType<typeof createCustomerService>,
@@ -15,74 +17,104 @@ export function createPaymentService(
 	internalLedgerService?: ReturnType<typeof createLedgerService>
 ) {
 	return {
-		async getPayments(): Promise<Payment[]> {
-			return repo.getAll();
+		async getPayments(storeId?: string): Promise<Payment[]> {
+			return repo.getAll(storeId);
 		},
 
-		async getPayment(id: string): Promise<Payment | null> {
-			return repo.getById(id);
+		async getPayment(id: string, storeId?: string): Promise<Payment | null> {
+			return repo.getById(id, storeId);
 		},
 
-		async createPayment(input: CreatePaymentInput): Promise<Payment> {
+		async createPayment(input: CreatePaymentInput & { storeId?: string }): Promise<Payment> {
+			const amountNum = Number(input.amount);
+			if (!Number.isFinite(amountNum) || amountNum <= 0) {
+				throw new Error('Payment amount must be a positive finite number.');
+			}
+
+			const storeId = input.storeId || undefined;
+			const isCustomer =
+				input.partyType === 'customer' || input.type === 'received' || (input as any).type === 'in';
+
+			const isSupplier =
+				input.partyType === 'supplier' || input.type === 'made' || (input as any).type === 'out';
+
+			if (!isCustomer && !isSupplier) {
+				throw new Error('Payment direction must be customer receipt or supplier payment.');
+			}
+
+			let customer: any = null;
+			if (isCustomer && internalCustomerService) {
+				customer = await internalCustomerService.getCustomer(input.partyId, storeId);
+				if (!customer) {
+					throw new Error('Customer not found.');
+				}
+			}
+
+			let supplier: any = null;
+			if (isSupplier && internalSupplierService) {
+				supplier = await internalSupplierService.getSupplier(input.partyId, storeId);
+				if (!supplier) {
+					throw new Error('Supplier not found.');
+				}
+			}
+
 			// Save the payment
-			const payment = await repo.create(input);
+			const payment = await repo.create({ ...input, amount: paiseToRupees(toPaise(amountNum)) });
 
-			let remainingAmountToApply = input.amount;
+			let remainingPaise = toPaise(amountNum);
 
-			// Handle Receipt from Customer
-			if (input.type === 'received' && input.partyType === 'customer' && internalCustomerService) {
-				const customer = await internalCustomerService.getCustomer(input.partyId);
-				if (!customer) throw new Error('Customer not found.');
-
+			// Handle Receipt from Customer (FIFO Settlement across unpaid active invoices)
+			if (isCustomer && customer) {
 				payment.partyName = customer.name;
 
-				if (remainingAmountToApply > customer.outstandingBalance) {
-					// We'll allow it technically as advance, but update logic accordingly
-				}
-
-				// Apply to sales
 				if (internalSaleService) {
-					// Either one specific sale or apply sequentially
-					let unpaidSales = await internalSaleService.getSalesByCustomer(input.partyId);
+					let unpaidSales = await internalSaleService.getSalesByCustomer(input.partyId, storeId);
 					unpaidSales = unpaidSales
-						.filter((s) => s.dueAmount > 0)
+						.filter((s) => s.status !== 'cancelled' && toPaise(Number(s.dueAmount || 0)) > 0)
 						.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
 					if (input.invoiceId) {
-						// Filter to exactly this one
 						unpaidSales = unpaidSales.filter((s) => s.id === input.invoiceId);
 					}
 
 					for (const sale of unpaidSales) {
-						if (remainingAmountToApply <= 0) break;
+						if (remainingPaise <= 0) break;
 
-						const appliedAmount = Math.min(remainingAmountToApply, sale.dueAmount);
-						const newPaid = sale.paidAmount + appliedAmount;
-						const newDue = sale.grandTotal - newPaid;
-						const newStatus: PaymentStatus = newDue <= 0 ? 'paid' : 'partial';
+						const saleDuePaise = toPaise(Number(sale.dueAmount || 0));
+						const appliedPaise = Math.min(remainingPaise, saleDuePaise);
+						const newPaidPaise = toPaise(Number(sale.paidAmount || 0)) + appliedPaise;
+						const newDuePaise = Math.max(0, toPaise(Number(sale.grandTotal || 0)) - newPaidPaise);
+						const newStatus: PaymentStatus = newDuePaise <= 0 ? 'paid' : 'partial';
 
-						await internalSaleService.updateSalePaymentDetails(sale.id, newPaid, newDue, newStatus);
-						remainingAmountToApply -= appliedAmount;
+						await internalSaleService.updateSalePaymentDetails(
+							sale.id,
+							paiseToRupees(newPaidPaise),
+							paiseToRupees(newDuePaise),
+							newStatus
+						);
+						remainingPaise -= appliedPaise;
 					}
 				}
 
-				// Update Customer Balance
-				const newBalance = customer.outstandingBalance - input.amount;
-				await internalCustomerService.updateCustomerBalance(customer.id, newBalance);
+				const currentBalPaise = toPaise(Number(customer.outstandingBalance || 0));
+				const newBalancePaise = currentBalPaise - toPaise(amountNum);
+				await internalCustomerService!.updateCustomerBalance(
+					customer.id,
+					paiseToRupees(newBalancePaise)
+				);
 			}
 
-			// Handle Payment Made to Supplier
-			if (input.type === 'made' && input.partyType === 'supplier' && internalSupplierService) {
-				const supplier = await internalSupplierService.getSupplier(input.partyId);
-				if (!supplier) throw new Error('Supplier not found.');
-
+			// Handle Payment Made to Supplier (FIFO Settlement across unpaid active bills)
+			if (isSupplier && supplier) {
 				payment.partyName = supplier.name;
 
-				// Apply to Purchases
 				if (internalPurchaseService) {
-					let unpaidPur = await internalPurchaseService.getPurchasesBySupplier(input.partyId);
+					let unpaidPur = await internalPurchaseService.getPurchasesBySupplier(
+						input.partyId,
+						storeId
+					);
 					unpaidPur = unpaidPur
-						.filter((p) => p.dueAmount > 0)
+						.filter((p) => p.status !== 'cancelled' && toPaise(Number(p.dueAmount || 0)) > 0)
 						.sort((a, b) => new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime());
 
 					if (input.invoiceId) {
@@ -90,37 +122,41 @@ export function createPaymentService(
 					}
 
 					for (const p of unpaidPur) {
-						if (remainingAmountToApply <= 0) break;
+						if (remainingPaise <= 0) break;
 
-						const appliedAmount = Math.min(remainingAmountToApply, p.dueAmount);
-						const newPaid = p.paidAmount + appliedAmount;
-						const newDue = p.grandTotal - newPaid;
-						const newStatus: PaymentStatus = newDue <= 0 ? 'paid' : 'partial';
+						const purDuePaise = toPaise(Number(p.dueAmount || 0));
+						const appliedPaise = Math.min(remainingPaise, purDuePaise);
+						const newPaidPaise = toPaise(Number(p.paidAmount || 0)) + appliedPaise;
+						const newDuePaise = Math.max(0, toPaise(Number(p.grandTotal || 0)) - newPaidPaise);
+						const newStatus: PaymentStatus = newDuePaise <= 0 ? 'paid' : 'partial';
 
 						await internalPurchaseService.updatePurchasePaymentDetails(
 							p.id,
-							newPaid,
-							newDue,
+							paiseToRupees(newPaidPaise),
+							paiseToRupees(newDuePaise),
 							newStatus
 						);
-						remainingAmountToApply -= appliedAmount;
+						remainingPaise -= appliedPaise;
 					}
 				}
 
-				// Update Supplier Balance
-				const newBalance = supplier.outstandingBalance - input.amount;
-				await internalSupplierService.updateSupplierBalance(supplier.id, newBalance);
+				const currentBalPaise = toPaise(Number(supplier.outstandingBalance || 0));
+				const newBalancePaise = currentBalPaise - toPaise(amountNum);
+				await internalSupplierService!.updateSupplierBalance(
+					supplier.id,
+					paiseToRupees(newBalancePaise)
+				);
 			}
 
 			return payment;
 		},
 
-		async getPaymentsByParty(partyId: string): Promise<Payment[]> {
-			return repo.getByPartyId(partyId);
+		async getPaymentsByParty(partyId: string, storeId?: string): Promise<Payment[]> {
+			return repo.getByPartyId(partyId, storeId);
 		},
 
-		async getPaymentsByDateRange(from: string, to: string): Promise<Payment[]> {
-			return repo.getByDateRange(from, to);
+		async getPaymentsByDateRange(from: string, to: string, storeId?: string): Promise<Payment[]> {
+			return repo.getByDateRange(from, to, storeId);
 		}
 	};
 }

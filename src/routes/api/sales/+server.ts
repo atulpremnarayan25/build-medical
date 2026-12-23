@@ -11,14 +11,38 @@ import type { RequestEvent } from './$types';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function GET({ url }: RequestEvent) {
-	const customerId = url.searchParams.get('customerId');
+export async function GET({ url, locals }: RequestEvent) {
+	if (!locals.user) {
+		return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
+	}
+
+	const customerId = url.searchParams.get('customerId') || undefined;
+	const status = url.searchParams.get('status') || undefined;
+	const search = url.searchParams.get('search') || url.searchParams.get('q') || undefined;
+	const pageParam = url.searchParams.get('page');
+	const limitParam = url.searchParams.get('limit');
+	const storeId = locals.user.storeId || undefined;
+
+	if (pageParam !== null || limitParam !== null) {
+		const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
+		const limit = Math.max(1, Math.min(100, parseInt(limitParam || '50', 10) || 50));
+		const result = await salesService.getPaginatedSales({
+			page,
+			limit,
+			customerId,
+			status,
+			search,
+			storeId
+		});
+		return jsonResponse(result);
+	}
+
 	if (customerId) {
-		const sales = await salesService.getSalesByCustomer(customerId);
+		const sales = await salesService.getSalesByCustomer(customerId, storeId);
 		return json(sales);
 	}
 
-	const sales = await salesService.getSales();
+	const sales = await salesService.getSales(undefined, undefined, storeId);
 	return json(sales);
 }
 
@@ -37,11 +61,6 @@ function todayIso(): string {
  */
 function isLegacyPayload(items: Record<string, unknown>[]): boolean {
 	return items.some((i) => typeof i.productId === 'string' && !UUID_RE.test(i.productId));
-}
-
-async function finalizeLegacy(body: Record<string, unknown>, userId: string) {
-	const data = { ...body, createdBy: userId };
-	return json(await salesService.createSale(data as never));
 }
 
 /**
@@ -70,7 +89,11 @@ export async function POST(event: RequestEvent) {
 		return errorResponse('BAD_REQUEST', 'Sale has no items', 400);
 	}
 	if (isLegacyPayload(rawItems)) {
-		return finalizeLegacy(body, event.locals.user.id);
+		return errorResponse(
+			'INVALID_PRODUCT_ID',
+			'Every line item must reference a valid product UUID',
+			400
+		);
 	}
 
 	// Legacy UI uses customerId='walk-in' for anonymous sales; spec wants null.
@@ -110,6 +133,7 @@ export async function POST(event: RequestEvent) {
 		interState: body.interState === true,
 		items,
 		amountPaidAtSaleRupees: paid,
+		paymentMethod: typeof body.paymentMethod === 'string' ? body.paymentMethod : undefined,
 		notes: typeof body.notes === 'string' ? body.notes : undefined
 	};
 
@@ -121,11 +145,17 @@ export async function POST(event: RequestEvent) {
 		const invoice = await finalizeSale(input, {
 			today: todayIso(),
 			userId: event.locals.user.id,
+			storeId: event.locals.user.storeId,
 			allowExpiredOverride
 		});
 		return jsonResponse(invoice, 201);
 	} catch (err) {
+		console.error('FinalizeSale error:', err);
 		if (err instanceof BillingError) return errorResponse(err.code, err.message, err.status);
-		return errorResponse('INTERNAL_ERROR', 'Failed to record sale', 500);
+		return errorResponse(
+			'INTERNAL_ERROR',
+			'Failed to record sale: ' + (err instanceof Error ? err.message : String(err)),
+			500
+		);
 	}
 }

@@ -1,5 +1,5 @@
 export type SaleStatus = 'draft' | 'confirmed' | 'cancelled' | 'returned';
-export type PaymentStatus = 'paid' | 'partial' | 'unpaid' | 'overdue';
+export type PaymentStatus = 'paid' | 'partial' | 'unpaid' | 'overdue' | 'credit';
 export type PaymentMethod = 'cash' | 'bank' | 'upi' | 'cheque' | 'credit' | 'other';
 
 export interface SaleItem {
@@ -9,7 +9,11 @@ export interface SaleItem {
 	batchId: string;
 	batchNumber: string;
 	expiryDate: string;
+	pack?: string;
+	packSize?: number;
 	quantity: number;
+	freeQuantity?: number;
+	schemeApplied?: string;
 	mrp: number;
 	rate: number;
 	discount: number;
@@ -21,6 +25,7 @@ export interface SaleItem {
 
 export interface Sale {
 	id: string;
+	storeId?: string;
 	invoiceNumber: string;
 	date: string; // ISO Date YYYY-MM-DD
 	customerId: string; // 'walk-in' or UUID

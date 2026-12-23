@@ -9,12 +9,12 @@ export function createPurchaseService(
 	internalBatchService?: ReturnType<typeof createBatchService>
 ) {
 	return {
-		async getPurchases(): Promise<Purchase[]> {
-			return repo.getAll();
+		async getPurchases(limit?: number, offset?: number, storeId?: string): Promise<Purchase[]> {
+			return repo.getAll(limit, offset, storeId);
 		},
 
-		async getPurchase(id: string): Promise<Purchase | null> {
-			return repo.getById(id);
+		async getPurchase(id: string, storeId?: string): Promise<Purchase | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createPurchase(input: CreatePurchaseInput): Promise<Purchase> {
@@ -82,24 +82,62 @@ export function createPurchaseService(
 			return repo.updatePaymentDetails(id, paidAmount, dueAmount, paymentStatus);
 		},
 
-		async getPurchasesBySupplier(supplierId: string): Promise<Purchase[]> {
-			return repo.getBySupplierId(supplierId);
+		async getPurchasesBySupplier(supplierId: string, storeId?: string): Promise<Purchase[]> {
+			return repo.getBySupplierId(supplierId, storeId);
 		},
 
-		async getPurchasesByDateRange(from: string, to: string): Promise<Purchase[]> {
-			return repo.getByDateRange(from, to);
+		async getPurchasesByDateRange(from: string, to: string, storeId?: string): Promise<Purchase[]> {
+			return repo.getByDateRange(from, to, storeId);
 		},
 
-		async getDashboardSummary(): Promise<{
+		async getPaginatedPurchases(opts: {
+			page?: number;
+			limit?: number;
+			supplierId?: string;
+			status?: string;
+			search?: string;
+			storeId?: string;
+		}) {
+			if (repo.getPaginated) {
+				return repo.getPaginated(opts);
+			}
+			const all = opts.supplierId
+				? await repo.getBySupplierId(opts.supplierId)
+				: await repo.getAll();
+			let filtered = all;
+			if (opts.status) {
+				filtered = filtered.filter((p) => p.status === opts.status);
+			}
+			if (opts.search) {
+				const q = opts.search.toLowerCase();
+				filtered = filtered.filter(
+					(p) =>
+						p.invoiceNumber.toLowerCase().includes(q) ||
+						(p.supplierName && p.supplierName.toLowerCase().includes(q))
+				);
+			}
+			const page = Math.max(1, opts.page || 1);
+			const limit = Math.max(1, Math.min(100, opts.limit || 50));
+			const total = filtered.length;
+			const totalPages = Math.ceil(total / limit) || 1;
+			const items = filtered.slice((page - 1) * limit, page * limit);
+			return { items, total, page, limit, totalPages };
+		},
+
+		async getDashboardSummary(storeId?: string): Promise<{
 			todayPurchasesCount: number;
 			todayPurchasesTotal: number;
 			totalPayables: number;
 		}> {
+			if (repo.getDashboardSummary) {
+				return repo.getDashboardSummary(storeId);
+			}
 			const today = new Date().toISOString().split('T')[0];
 			const allPurchases = await repo.getAll();
-			const todayPurchases = allPurchases.filter((p) => p.invoiceDate.startsWith(today));
+			const activePurchases = allPurchases.filter((p) => p.status !== 'cancelled');
+			const todayPurchases = activePurchases.filter((p) => p.invoiceDate.startsWith(today));
 
-			const totalPayables = allPurchases.reduce((sum, p) => sum + p.dueAmount, 0);
+			const totalPayables = activePurchases.reduce((sum, p) => sum + p.dueAmount, 0);
 
 			return {
 				todayPurchasesCount: todayPurchases.length,

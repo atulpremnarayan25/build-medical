@@ -1,9 +1,14 @@
 @import 'tailwindcss';
 
+/* Bind Tailwind v4 dark: variants to explicit theme toggle class/attribute as well as system preference */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
 	/* Semantic surfaces & borders mapped to CSS variables for instant live theming */
 	--color-surface: var(--surface);
 	--color-surface-secondary: var(--surface-secondary);
+	--color-surface-elevated: var(--surface-elevated);
+	--color-surface-overlay: var(--surface-overlay);
 	--color-surface-hover: var(--surface-hover);
 	--color-border: var(--border);
 	--color-border-subtle: var(--border-subtle);
@@ -67,6 +72,8 @@
 :root {
 	--surface: #ffffff;
 	--surface-secondary: #f8fafc;
+	--surface-elevated: #ffffff;
+	--surface-overlay: #ffffff;
 	--surface-hover: #f1f5f9;
 	--border: #e2e8f0;
 	--border-subtle: #f1f5f9;
@@ -105,6 +112,82 @@
 	--sidebar-accent: #0d9488;
 }
 
+/* Explicit Dark Mode */
+:root[data-theme='dark'],
+.dark {
+	--surface: #1e293b;
+	--surface-secondary: #0f172a;
+	--surface-elevated: #243248;
+	--surface-overlay: #334155;
+	--surface-hover: #334155;
+	--border: #334155;
+	--border-subtle: #1e293b;
+	--border-strong: #475569;
+	--text-primary: #f8fafc;
+	--text-secondary: #cbd5e1;
+	--text-muted: #94a3b8;
+
+	--accent: #14b8a6;
+	--accent-hover: #2dd4bf;
+	--accent-light: rgba(20, 184, 166, 0.2);
+
+	--success: #22c55e;
+	--success-light: rgba(34, 197, 94, 0.15);
+	--danger: #ef4444;
+	--danger-light: rgba(239, 68, 68, 0.15);
+	--warning: #f59e0b;
+	--warning-light: rgba(245, 158, 11, 0.15);
+	--info: #38bdf8;
+	--info-light: rgba(56, 189, 248, 0.15);
+
+	--schedule-h1: #a78bfa;
+	--schedule-h1-light: rgba(167, 139, 250, 0.15);
+
+	--sidebar: #0b1120;
+	--sidebar-hover: #1e293b;
+	--sidebar-text: #94a3b8;
+	--sidebar-text-active: #f8fafc;
+	--sidebar-accent: #14b8a6;
+}
+
+/* System preference for dark when not explicitly set to light */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--surface: #1e293b;
+		--surface-secondary: #0f172a;
+		--surface-elevated: #243248;
+		--surface-overlay: #334155;
+		--surface-hover: #334155;
+		--border: #334155;
+		--border-subtle: #1e293b;
+		--border-strong: #475569;
+		--text-primary: #f8fafc;
+		--text-secondary: #cbd5e1;
+		--text-muted: #94a3b8;
+
+		--accent: #14b8a6;
+		--accent-hover: #2dd4bf;
+		--accent-light: rgba(20, 184, 166, 0.2);
+
+		--success: #22c55e;
+		--success-light: rgba(34, 197, 94, 0.15);
+		--danger: #ef4444;
+		--danger-light: rgba(239, 68, 68, 0.15);
+		--warning: #f59e0b;
+		--warning-light: rgba(245, 158, 11, 0.15);
+		--info: #38bdf8;
+		--info-light: rgba(56, 189, 248, 0.15);
+
+		--schedule-h1: #a78bfa;
+		--schedule-h1-light: rgba(167, 139, 250, 0.15);
+
+		--sidebar: #0b1120;
+		--sidebar-hover: #1e293b;
+		--sidebar-text: #94a3b8;
+		--sidebar-text-active: #f8fafc;
+		--sidebar-accent: #14b8a6;
+	}
+}
 
 /* Base styles & typography */
 html {
@@ -171,11 +254,84 @@ body {
 	background: var(--text-muted);
 }
 
-/* Hide scrollbars for horizontal tabbars while keeping scroll functionality */
-.no-scrollbar::-webkit-scrollbar {
-	display: none;
+/* Double-Bezel (Doppelrand) Architecture */
+.bezel-outer {
+	border-radius: 1rem;
+	background-color: var(--surface-secondary);
+	padding: 0.375rem;
+	border: 1px solid var(--border);
+	box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
-.no-scrollbar {
-	-ms-overflow-style: none;
-	scrollbar-width: none;
+
+.bezel-inner {
+	border-radius: 0.75rem;
+	background-color: var(--surface);
+	padding: 1.25rem;
+	border: 1px solid var(--border-subtle);
+}
+
+/* Haptic Tactile Micro-Interactions */
+.pressable {
+	transition:
+		transform 75ms cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 150ms ease,
+		border-color 150ms ease;
+}
+
+.pressable:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pressable {
+		transition: none !important;
+		transform: none !important;
+	}
+}
+
+/* Sticky High-Density Table Headers */
+.sticky-header {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background-color: var(--surface);
+	box-shadow: 0 1px 0 var(--border);
+}
+
+/* Global Print Isolation: prevent ERP viewport shell from clipping multi-page invoices & registers */
+@media print {
+	html,
+	body {
+		height: auto !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+
+	aside,
+	header,
+	nav,
+	.no-print {
+		display: none !important;
+	}
+
+	main,
+	.print-container {
+		height: auto !important;
+		max-height: none !important;
+		overflow: visible !important;
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+
+	.overflow-hidden,
+	.overflow-y-auto {
+		overflow: visible !important;
+	}
+
+	.lg\:pl-60,
+	.lg\:pl-16 {
+		padding-left: 0 !important;
+	}
 }

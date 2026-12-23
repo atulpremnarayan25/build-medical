@@ -16,8 +16,8 @@ declare global {
 /**
  * PostgreSQL connection (Store Server / Cloud share this schema — spec §0).
  *
- * Uses standalone PostgreSQL when DATABASE_URL is configured,
- * or embedded persistent PGlite for frictionless local development.
+ * Connection pooling is tuned for high concurrency, preventing connection exhaustion
+ * while keeping latency minimal with idle connection recycling.
  */
 if (!globalThis.__db_instance__) {
 	const connectionString = process.env.DATABASE_URL;
@@ -40,7 +40,11 @@ if (!globalThis.__db_instance__) {
 	}
 }
 
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-
-export const db = globalThis.__db_instance__ as PostgresJsDatabase<typeof schema>;
+const client = postgres(connectionString, {
+	max: Number(process.env.DB_POOL_MAX) || (process.env.NODE_ENV === 'production' ? 20 : 10),
+	idle_timeout: Number(process.env.DB_IDLE_TIMEOUT) || 20,
+	connect_timeout: Number(process.env.DB_CONNECT_TIMEOUT) || 10,
+	max_lifetime: 60 * 30, // 30 minutes connection recycling to prevent stale pool connections
+	onnotice: () => {} // Silence notice noise
+});
 

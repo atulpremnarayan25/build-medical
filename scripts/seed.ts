@@ -30,6 +30,7 @@ interface ProductSeed {
 	gst: string;
 	kind: 'tablet' | 'bottle' | 'tube' | 'sachet';
 	packMrp: number; // printed MRP of a strip/bottle/tube
+	drugSchedule?: string;
 }
 
 // ~45 products, varied GST rates and pack styles, priced like a real stockist's shelf.
@@ -248,7 +249,8 @@ const PRODUCTS: ProductSeed[] = [
 		hsn: '30049099',
 		gst: '12',
 		kind: 'tablet',
-		packMrp: 42
+		packMrp: 42,
+		drugSchedule: 'H1'
 	},
 	{
 		name: 'Tramadol 50mg',
@@ -257,7 +259,8 @@ const PRODUCTS: ProductSeed[] = [
 		hsn: '30049099',
 		gst: '12',
 		kind: 'tablet',
-		packMrp: 78
+		packMrp: 78,
+		drugSchedule: 'H1'
 	},
 	{
 		name: 'Ibuprofen 400mg',
@@ -446,7 +449,18 @@ function money(n: number): string {
 }
 
 async function seedDb() {
-	console.log('Clearing database...');
+	const isAllowed =
+		process.env.NODE_ENV === 'test' ||
+		process.env.ALLOW_DB_RESET === 'true' ||
+		process.argv.includes('--force');
+	if (!isAllowed) {
+		console.error(
+			'❌ Safety guard: scripts/seed.ts resets the database with TRUNCATE and can only run with NODE_ENV=test, ALLOW_DB_RESET=true, or --force flag.'
+		);
+		process.exit(1);
+	}
+
+	console.log('Clearing database for test/demo reset...');
 	await db.execute(sql`
         TRUNCATE TABLE batch_stock_events, invoice_sequences, return_items, returns, payments, sale_items, sales, purchase_items, purchases, batches, product_units, products, customers, suppliers, sessions, users, stores CASCADE;
     `);
@@ -459,9 +473,14 @@ async function seedDb() {
 		id: storeId,
 		name: 'Main Medical Store',
 		address: '123 Health Ave, Medical District',
+		phone: '9876543210',
+		email: 'contact@mainmedical.com',
 		gstin: '29ABCDE1234F1Z5',
 		drugLicenseNo: 'DL-MAIN-001',
-		drugLicenseNo2: 'DL-MAIN-002'
+		drugLicenseNo2: 'DL-MAIN-002',
+		invoicePrefix: 'INV',
+		invoiceTerms:
+			'1. Goods once sold will not be taken back.\n2. Consult doctor before using scheduled drugs.'
 	});
 
 	// 2. Users — admin, a biller for role testing, plus agent QA accounts
@@ -560,7 +579,8 @@ async function seedDb() {
 							? 'Tube'
 							: 'Sachet',
 			barcode: i % 3 === 0 ? `89${String(890000000000 + i * 7919).slice(0, 11)}` : null,
-			reorderThreshold: money(i % 4 === 0 ? 50 : 20)
+			reorderThreshold: money(i % 4 === 0 ? 50 : 20),
+			drugSchedule: seed.drugSchedule || (seed.category === 'Antibiotic' ? 'H' : 'none')
 		});
 
 		if (seed.kind === 'tablet') {

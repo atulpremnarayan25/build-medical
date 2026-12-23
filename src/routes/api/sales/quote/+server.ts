@@ -22,6 +22,10 @@ function todayIso(): string {
  *   batchId?(pin), rate?(snapshot), discount? }] }
  */
 export async function POST(event: RequestEvent) {
+	if (!event.locals.user) {
+		return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
+	}
+
 	let body: Record<string, unknown>;
 	try {
 		body = await event.request.json();
@@ -53,6 +57,9 @@ export async function POST(event: RequestEvent) {
 	const input: SaleInput = {
 		saleType: body.saleType === 'wholesale' ? 'wholesale' : 'retail',
 		customerId,
+		patientName: typeof body.patientName === 'string' ? body.patientName : undefined,
+		prescriberName: typeof body.prescriberName === 'string' ? body.prescriberName : undefined,
+		prescriberRegNo: typeof body.prescriberRegNo === 'string' ? body.prescriberRegNo : undefined,
 		interState: body.interState === true,
 		items
 	};
@@ -62,7 +69,7 @@ export async function POST(event: RequestEvent) {
 		body.includeExpiredBatches === true && event.locals.user?.role === 'owner_admin';
 
 	try {
-		const quote = await quoteSale(input, todayIso(), allowExpiredOverride);
+		const quote = await quoteSale(input, todayIso(), allowExpiredOverride, event.locals.user?.storeId);
 		return jsonResponse(quote);
 	} catch (err) {
 		if (err instanceof BillingError) return errorResponse(err.code, err.message, err.status);

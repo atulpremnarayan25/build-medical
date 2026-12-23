@@ -4,12 +4,15 @@ export type PaymentType = 'received' | 'made';
 
 export interface Payment {
 	id: string;
+	storeId?: string;
 	type: PaymentType;
 	partyId: string;
 	partyName: string;
 	partyType: 'customer' | 'supplier';
 	invoiceId?: string;
 	invoiceNumber?: string;
+	relatedSaleId?: string;
+	relatedPurchaseId?: string;
 	amount: number;
 	paymentMethod: PaymentMethod;
 	reference?: string;

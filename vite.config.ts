@@ -1,12 +1,16 @@
 import { defineConfig } from 'vitest/config';
 import tailwindcss from '@tailwindcss/vite';
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 import { reticle } from '@reticlehq/vite-plugin';
 export default defineConfig({
+	server: {
+		host: true,
+		allowedHosts: true
+	},
 	plugins: [
-		reticle({ captureNetworkBodies: true }),
+		reticle({ captureNetworkBodies: false }),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -22,6 +26,7 @@ export default defineConfig({
 		})
 	],
 	test: {
+		fileParallelism: false,
 		expect: { requireAssertions: true },
 		projects: [
 			{

@@ -65,11 +65,18 @@ export function computeBillTotals(input: BillTotalsInput): BillTotals {
 
 	let lines: GstBreakdown[];
 	if (discount > 0 && subtotal > 0) {
-		// Apply the bill-level discount proportionally across lines BEFORE computing GST.
-		const factor = (subtotal - discount) / subtotal;
-		lines = input.lines.map((l) =>
-			computeLineGst(Math.floor(l.taxablePaise * factor), l.gstRatePct, input.interState)
-		);
+		// Apply the bill-level discount proportionally across lines BEFORE computing GST,
+		// assigning any rounding remainder to the last line so taxable sums match exactly.
+		const targetTaxable = subtotal - discount;
+		let remaining = targetTaxable;
+		lines = input.lines.map((l, i) => {
+			const isLast = i === input.lines.length - 1;
+			const discountedTaxable = isLast
+				? Math.max(remaining, 0)
+				: Math.floor((l.taxablePaise * targetTaxable) / subtotal);
+			remaining -= discountedTaxable;
+			return computeLineGst(discountedTaxable, l.gstRatePct, input.interState);
+		});
 	} else {
 		lines = input.lines.map((l) => computeLineGst(l.taxablePaise, l.gstRatePct, input.interState));
 	}

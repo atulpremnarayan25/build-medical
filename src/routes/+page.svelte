@@ -1,38 +1,19 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { Button } from '$lib/components/common';
+	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import {
 		Plus,
 		ShieldCheck,
 		CheckCircle2,
 		Activity,
-		Calendar,
-		Clock,
-		Phone,
-		Mail,
-		MapPin,
-		ArrowRight,
-		Star,
-		Users,
-		Award,
-		FileText,
-		Check,
-		Send,
-		Building2,
-		Shield,
-		Menu,
-		X,
-		ShoppingCart,
-		Warehouse,
-		Package,
-		Receipt,
-		Monitor,
-		Cpu,
-		Printer,
-		AlertTriangle,
-		Truck,
-		CreditCard,
-		Undo2,
-		BarChart3
+		Cross,
+		Box,
+		LayoutDashboard,
+		Zap,
+		Barcode,
+		CheckCircle2,
+		ArrowRight
 	} from '@lucide/svelte';
 	import { addToast } from '$lib/stores/toastStore.svelte.js';
 
@@ -187,77 +168,44 @@
 	/>
 </svelte:head>
 
-<div class="min-h-screen bg-white font-sans text-slate-900 selection:bg-teal-500 selection:text-white">
-	<!-- Top Navigation Bar (Reference Style) -->
-	<header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-2xs">
-		<div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-			<!-- Brand Logo -->
-			<a href="/" class="flex items-center gap-2.5 transition-opacity hover:opacity-90">
-				<div
-					class="flex h-10 w-10 items-center justify-center rounded-full bg-teal-600 text-white shadow-sm ring-4 ring-teal-100"
-				>
-					<Plus size={22} strokeWidth={3} />
+<div class="flex min-h-screen flex-col bg-surface-secondary text-text-primary">
+	<!-- Navigation -->
+	<header class="sticky top-0 z-50 border-b border-border/80 bg-surface/90 backdrop-blur-md">
+		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+			<div class="flex h-16 items-center justify-between">
+				<div class="flex items-center gap-2.5">
+					<div
+						class="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white shadow-xs"
+					>
+						<Cross class="h-5 w-5" />
+					</div>
+					<div class="flex flex-col">
+						<span class="text-base font-bold tracking-tight text-text-primary">MedStock ERP</span>
+						<span class="font-mono text-[10px] font-medium tracking-wider text-accent uppercase"
+							>Pharma Distribution</span
+						>
+					</div>
 				</div>
-				<div class="flex flex-col">
-					<span class="text-2xl font-extrabold tracking-tight text-teal-800 leading-none">MedERP</span>
-					<span class="text-[10px] font-bold text-teal-600 tracking-wider uppercase">Medical Store ERP</span>
-				</div>
-			</a>
 
-			<!-- Center Nav Links -->
-			<nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-				<a href="/" class="text-teal-600 font-semibold transition-colors hover:text-teal-700">Home</a>
-				<a href="#about" class="transition-colors hover:text-teal-600">Overview</a>
-				<a href="#modules" class="transition-colors hover:text-teal-600">ERP Modules</a>
-				<a href="#workflow" class="transition-colors hover:text-teal-600">Workflow</a>
-				<a href="#architecture" class="transition-colors hover:text-teal-600">Architecture</a>
-				<a href="#audit" class="transition-colors hover:text-teal-600">Store Audit</a>
-			</nav>
-
-			<!-- Right CTA Actions -->
-			<div class="flex items-center gap-2 sm:gap-3">
-				<a
-					href="/dashboard"
-					class="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 sm:px-4 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100 hover:border-teal-300 transition-all min-h-[44px]"
-					title="Enter MedERP Store Portal"
-				>
-					<span class="h-2 w-2 rounded-full bg-teal-600"></span>
-					<span>Store Portal</span>
-				</a>
-
-				{#if user}
-					<a
-						href="/sales/new"
-						class="hidden sm:inline-flex items-center rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-teal-700 active:scale-95 min-h-[44px]"
-					>
-						Launch Billing POS
-					</a>
-				{:else}
-					<a
-						href="/login"
-						class="hidden sm:inline-flex items-center text-xs font-semibold text-slate-600 hover:text-teal-700 transition-colors min-h-[44px] px-2"
-					>
-						Sign In
-					</a>
-					<a
-						href="/sales/new"
-						class="hidden sm:inline-flex items-center rounded-xl bg-[#1d4ed8] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 min-h-[44px]"
-					>
-						Launch Billing POS
-					</a>
-				{/if}
-
-				<!-- Mobile Hamburger Button (44x44px touch target) -->
-				<button
-					type="button"
-					class="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 md:hidden hover:bg-slate-100 transition-colors active:scale-95"
-					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-					aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-				>
-					{#if mobileMenuOpen}
-						<X size={20} />
+				<div class="flex items-center gap-3">
+					<ThemeToggle compact={true} />
+					{#if user}
+						<span class="hidden text-xs font-medium text-text-muted sm:inline-block">
+							{user.name}
+						</span>
+						<a href="/dashboard">
+							<Button variant="primary" size="sm">Go to Dashboard</Button>
+						</a>
 					{:else}
-						<Menu size={20} />
+						<a
+							href="/login"
+							class="text-xs font-semibold text-text-secondary transition-colors hover:text-accent"
+						>
+							Log in
+						</a>
+						<a href="/register">
+							<Button variant="primary" size="sm">Get Started</Button>
+						</a>
 					{/if}
 				</button>
 			</div>
@@ -323,315 +271,41 @@
 		{/if}
 	</header>
 
-	<main>
-		<!-- HERO SECTION (Teal / Cyan Gradient with Healthcare / Pharmacy Specialist) -->
-		<section
-			class="relative overflow-hidden bg-gradient-to-r from-[#196575] via-[#298699] to-[#61b6c6] text-white pt-12 pb-36 sm:pt-16 sm:pb-40 lg:pt-20 lg:pb-48"
-		>
-			<!-- Background Glow & Subtle Texture -->
-			<div
-				class="pointer-events-none absolute -top-40 right-1/4 h-96 w-96 rounded-full bg-white/10 blur-3xl"
-			></div>
-			<div
-				class="pointer-events-none absolute bottom-0 left-0 h-96 w-96 rounded-full bg-teal-900/20 blur-3xl"
-			></div>
-
-			<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-				<div class="grid items-center gap-12 lg:grid-cols-12">
+	<!-- Hero Section -->
+	<main class="flex-grow">
+		<div class="relative overflow-hidden border-b border-border/70 bg-surface">
+			<div class="mx-auto max-w-7xl">
+				<div
+					class="grid grid-cols-1 items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:px-8 lg:py-20"
+				>
 					<!-- Hero Text -->
-					<div class="lg:col-span-7 xl:col-span-7 z-10 text-center lg:text-left">
-						<!-- Subheader Badge -->
+					<div class="text-center lg:col-span-6 lg:text-left">
 						<div
-							class="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold tracking-wider uppercase text-white backdrop-blur-xs border border-white/20"
+							class="mb-5 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-light/50 px-3.5 py-1 text-xs font-semibold text-accent shadow-2xs"
 						>
-							<Shield size={14} class="text-teal-200" />
-							<span>Dual Wholesale & Retail Medical ERP</span>
+							<ShieldCheck class="h-3.5 w-3.5" />
+							<span>Offline-First LAN Appliance • Form 35 Compliant</span>
 						</div>
 
-						<!-- Main Headline -->
 						<h1
-							class="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-white leading-[1.12]"
+							class="text-3xl leading-tight font-black tracking-tight text-text-primary sm:text-4xl md:text-5xl lg:text-5xl"
 						>
-							Zero-Latency Pharmacy Billing & FEFO Batch Inventory.
+							Wholesale Pharma
+							<span class="block text-accent">Management System</span>
 						</h1>
 
-						<!-- Subtext -->
-						<p class="mt-6 text-sm sm:text-base leading-relaxed text-teal-50/90 max-w-xl mx-auto lg:mx-0">
-							Purpose-built for wholesale medical stockists and retail chemist counters. Eliminate expired
-							stock dispensing, automate customer khata credit ledgers, and maintain statutory Drug Schedule H1 registers.
+						<p class="mt-4 max-w-xl text-sm leading-relaxed text-text-secondary sm:mx-auto lg:mx-0">
+							High-speed counter billing, FEFO batch expiry intelligence, dual-party Khata ledger,
+							and statutory GST filings in one offline-resilient workspace.
 						</p>
 
-						<!-- Hero CTA Buttons -->
-						<div
-							class="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
-						>
-							<a
-								href="/sales/new"
-								class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#2dd4bf] px-7 py-3.5 text-sm font-bold text-slate-900 shadow-lg shadow-teal-900/30 transition-all hover:bg-teal-300 hover:shadow-xl active:scale-95"
-							>
-								<span>Launch Billing POS</span>
-								<ArrowRight size={16} />
-							</a>
-							<a
-								href="#modules"
-								class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xs transition-all hover:bg-white/20 active:scale-95"
-							>
-								<span>Explore Store Modules</span>
-							</a>
-						</div>
-					</div>
-
-					<!-- Hero Visual Photo -->
-					<div class="relative lg:col-span-5 xl:col-span-5 flex justify-center">
-						<div class="relative max-w-md w-full">
-							<!-- Radial Backlight behind visual -->
-							<div
-								class="absolute inset-0 rounded-full bg-teal-400/30 blur-2xl transform scale-110"
-							></div>
-
-							<img
-								src="/images/hero-doctor.jpg"
-								alt="Professional Pharmacist and Store Administrator at MedERP"
-								class="relative z-10 w-full rounded-3xl object-cover shadow-2xl ring-1 ring-white/30"
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- FLOATING 3-COLUMN HIGHLIGHT CARD (Overlapping Hero bottom) -->
-		<section class="relative z-20 -mt-24 sm:-mt-28 px-4 sm:px-6 lg:px-8">
-			<div
-				class="mx-auto max-w-6xl rounded-3xl border border-slate-100 bg-white p-6 sm:p-10 shadow-2xl shadow-teal-900/10"
-			>
-				<div class="grid gap-8 divide-y divide-slate-100 sm:divide-y-0 sm:grid-cols-3 sm:divide-x">
-					<!-- Highlight 1: FEFO Batch Enforcement -->
-					<div class="flex flex-col items-center text-center px-4">
-						<div
-							class="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-600 shadow-2xs mb-4"
-						>
-							<Warehouse size={28} />
-						</div>
-						<div class="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-700 uppercase tracking-wider mb-1.5">
-							FR-INV-004
-						</div>
-						<h3 class="text-lg font-bold text-slate-900">FEFO Batch Enforcement</h3>
-						<p class="mt-2 text-xs leading-relaxed text-slate-500">
-							System-driven First-Expiry-First-Out batch selection prioritizes nearest-expiry lots. Expired batches are hard-locked from dispensing.
-						</p>
-					</div>
-
-					<!-- Highlight 2: Single Inventory Dual Billing -->
-					<div class="flex flex-col items-center text-center px-4 pt-6 sm:pt-0">
-						<div
-							class="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-2xs mb-4"
-						>
-							<ShoppingCart size={28} />
-						</div>
-						<div class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold text-blue-700 uppercase tracking-wider mb-1.5">
-							FR-SAL-001
-						</div>
-						<h3 class="text-lg font-bold text-slate-900">Dual Wholesale & Retail</h3>
-						<p class="mt-2 text-xs leading-relaxed text-slate-500">
-							Sell to walk-in consumers (cash/UPI) and wholesale retailer customers (khata credit ledger) from a single shared stock pool.
-						</p>
-					</div>
-
-					<!-- Highlight 3: Statutory GST & Drug Compliance -->
-					<div class="flex flex-col items-center text-center px-4 pt-6 sm:pt-0">
-						<div
-							class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 shadow-2xs mb-4"
-						>
-							<ShieldCheck size={28} />
-						</div>
-						<div class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-1.5">
-							FR-RPT-002
-						</div>
-						<h3 class="text-lg font-bold text-slate-900">GST & Form 35 Compliance</h3>
-						<p class="mt-2 text-xs leading-relaxed text-slate-500">
-							Automated CGST/SGST/IGST breakdown, HSN-coded thermal invoices, and inspectorate-ready Drug Schedule H1 registers.
-						</p>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- ABOUT US / PLATFORM OVERVIEW SECTION -->
-		<section id="about" class="py-20 sm:py-28 bg-white">
-			<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-				<div class="grid items-center gap-12 lg:grid-cols-12">
-					<!-- Left Content -->
-					<div class="lg:col-span-7">
-						<div class="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-600 uppercase">
-							<span class="h-0.5 w-6 bg-teal-500"></span>
-							<span>Store Platform Overview</span>
-						</div>
-						<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-							Purpose-Built for Indian Medical & Ayurvedic Stockists
-						</h2>
-						<p class="mt-4 text-sm leading-relaxed text-slate-600">
-							MedERP replaces manual register books and bloated generic billing software with a high-velocity,
-							pharma-specific operating system. Built for family-run retail chemists and wholesale stockists,
-							it delivers sub-2-second counter billing, automated debtor khata ledgers, and zero-compromise statutory compliance.
-						</p>
-
-						<!-- Bullet Checklist -->
-						<div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<div class="flex items-center gap-3">
-								<div class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-teal-700">
-									<Check size={16} strokeWidth={3} />
-								</div>
-								<span class="text-xs font-semibold text-slate-800">Sub-2-Second Counter Billing (Keyboard-First)</span>
-							</div>
-							<div class="flex items-center gap-3">
-								<div class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-teal-700">
-									<Check size={16} strokeWidth={3} />
-								</div>
-								<span class="text-xs font-semibold text-slate-800">Multi-Device Concurrency (4–10 Terminals)</span>
-							</div>
-							<div class="flex items-center gap-3">
-								<div class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-teal-700">
-									<Check size={16} strokeWidth={3} />
-								</div>
-								<span class="text-xs font-semibold text-slate-800">Automated Customer Khata & Partial Payments</span>
-							</div>
-							<div class="flex items-center gap-3">
-								<div class="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-teal-700">
-									<Check size={16} strokeWidth={3} />
-								</div>
-								<span class="text-xs font-semibold text-slate-800">Multi-Unit Conversions (Box / Strip / Tablet)</span>
-							</div>
-						</div>
-
-						<div class="mt-8 flex items-center gap-4">
-							<a
-								href="#architecture"
-								class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-xs font-bold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700 transition-all active:scale-95 min-h-[44px]"
-							>
-								<span>View System Architecture</span>
-								<ArrowRight size={15} />
-							</a>
-							<a
-								href="/dashboard"
-								class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-6 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-all min-h-[44px]"
-							>
-								<span>Explore Portal</span>
-							</a>
-						</div>
-					</div>
-
-					<!-- Right Image with Cyan Backdrop Frame -->
-					<div class="relative lg:col-span-5 flex justify-center">
-						<div class="relative">
-							<!-- Decorative Cyan Frame Offset -->
-							<div
-								class="absolute -top-4 -right-4 h-full w-full rounded-3xl bg-[#61b6c6]/30 border border-teal-300"
-							></div>
-
-							<img
-								src="/images/about-doctor.jpg"
-								alt="Chemist inspecting batch expiry and pharmacy inventory"
-								class="relative z-10 rounded-2xl object-cover shadow-xl max-w-sm w-full"
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- BLUE STATISTICS BAR (PRD & SRS Key Metrics) -->
-		<section class="bg-[#1d4ed8] text-white py-12 px-4 sm:px-6 lg:px-8 shadow-inner">
-			<div class="mx-auto max-w-7xl">
-				<div class="grid grid-cols-2 gap-8 text-center md:grid-cols-4">
-					<div>
-						<div class="text-3xl font-extrabold sm:text-4xl tracking-tight">0</div>
-						<div class="mt-1 text-xs font-medium text-blue-100 uppercase tracking-wider">
-							Expired Batches Dispensed
-						</div>
-						<div class="mt-0.5 text-[11px] text-blue-200">System FEFO Enforcement</div>
-					</div>
-					<div>
-						<div class="text-3xl font-extrabold sm:text-4xl tracking-tight">&lt; 2s</div>
-						<div class="mt-1 text-xs font-medium text-blue-100 uppercase tracking-wider">
-							Bill Creation & Print Speed
-						</div>
-						<div class="mt-0.5 text-[11px] text-blue-200">Target Low-End Hardware</div>
-					</div>
-					<div>
-						<div class="text-3xl font-extrabold sm:text-4xl tracking-tight">100%</div>
-						<div class="mt-1 text-xs font-medium text-blue-100 uppercase tracking-wider">
-							LAN Billing Uptime
-						</div>
-						<div class="mt-0.5 text-[11px] text-blue-200">Zero Internet Dependency</div>
-					</div>
-					<div>
-						<div class="text-3xl font-extrabold sm:text-4xl tracking-tight">4–10</div>
-						<div class="mt-1 text-xs font-medium text-blue-100 uppercase tracking-wider">
-							Concurrent Biller Terminals
-						</div>
-						<div class="mt-0.5 text-[11px] text-blue-200">&lt; 1 Unit Stock Discrepancy</div>
-					</div>
-				</div>
-			</div>
-		</section>
-
-		<!-- ERP CORE MODULES GRID SECTION -->
-		<section id="modules" class="py-20 sm:py-28 bg-slate-50/60">
-			<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-				<div class="text-center max-w-2xl mx-auto">
-					<div class="inline-flex items-center gap-2 text-xs font-bold tracking-widest text-teal-600 uppercase">
-						<span class="h-0.5 w-6 bg-teal-500"></span>
-						<span>Core ERP Capabilities</span>
-						<span class="h-0.5 w-6 bg-teal-500"></span>
-					</div>
-					<h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-						Modular Architecture for Total Pharmacy Operations
-					</h2>
-					<p class="mt-3 text-xs sm:text-sm text-slate-500 leading-relaxed">
-						Fully interconnected workflows covering inventory, procurement, POS billing, customer credit ledgers,
-						and statutory tax compliance.
-					</p>
-				</div>
-
-				<!-- 6 Module Cards (3x2) -->
-				<div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-					{#each modules as mod}
-						<div
-							class="group relative rounded-2xl border p-7 transition-all duration-200 hover:-translate-y-1
-							{mod.active
-								? 'bg-white border-teal-500 shadow-xl shadow-teal-500/10 ring-2 ring-teal-500/20'
-								: 'bg-white border-slate-200/80 hover:border-teal-400 hover:shadow-lg'}"
-						>
-							<div
-								class="flex h-14 w-14 items-center justify-center rounded-2xl mb-5 transition-transform group-hover:scale-105
-								{mod.active
-									? 'bg-teal-600 text-white shadow-md'
-									: 'bg-teal-50 text-teal-600'}"
-							>
-								<mod.icon size={26} />
-							</div>
-
-							<div class="flex items-center justify-between gap-2">
-								<h3 class="text-lg font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
-									{mod.title}
-								</h3>
-								<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-slate-600">
-									{mod.tag}
-								</span>
-							</div>
-
-							<p class="mt-2.5 text-xs text-slate-500 leading-relaxed">
-								{mod.desc}
-							</p>
-
-							<div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-								<a
-									href={mod.href}
-									class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-600 hover:text-teal-800 transition-colors min-h-[44px]"
-								>
-									<span>Open Module</span>
-									<ArrowRight size={13} />
+						<div class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
+							{#if user}
+								<a href="/dashboard">
+									<Button variant="primary" size="lg" class="w-full sm:w-auto">
+										<span>Open Dashboard</span>
+										<ArrowRight class="ml-1 h-4 w-4" />
+									</Button>
 								</a>
 								{#if mod.active}
 									<span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 uppercase">
@@ -888,215 +562,295 @@
 									</button>
 								</div>
 							{:else}
-								<form onsubmit={handleStoreAuditRequest} class="mt-6 space-y-4">
-									<div class="grid gap-4 sm:grid-cols-2">
-										<div>
-											<label for="store_name" class="block text-xs font-semibold text-slate-700 mb-1">
-												Medical Store / Agency Name *
-											</label>
-											<input
-												id="store_name"
-												type="text"
-												bind:value={storeName}
-												required
-												placeholder="e.g. Ballia Medical & Ayurvedic Agencies"
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											/>
-										</div>
-
-										<div>
-											<label for="contact_name" class="block text-xs font-semibold text-slate-700 mb-1">
-												Proprietor / Contact Name *
-											</label>
-											<input
-												id="contact_name"
-												type="text"
-												bind:value={contactName}
-												required
-												placeholder="e.g. Rajesh Sharma"
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											/>
-										</div>
-									</div>
-
-									<div class="grid gap-4 sm:grid-cols-2">
-										<div>
-											<label for="contact_phone" class="block text-xs font-semibold text-slate-700 mb-1">
-												Phone / WhatsApp Number *
-											</label>
-											<input
-												id="contact_phone"
-												type="tel"
-												bind:value={contactPhone}
-												required
-												placeholder="+91 98765 43210"
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											/>
-										</div>
-
-										<div>
-											<label for="dl_no" class="block text-xs font-semibold text-slate-700 mb-1">
-												Drug License Number (Optional)
-											</label>
-											<input
-												id="dl_no"
-												type="text"
-												bind:value={drugLicenseNo}
-												placeholder="e.g. 20B/21B-UP/BLA/2026/894"
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											/>
-										</div>
-									</div>
-
-									<div class="grid gap-4 sm:grid-cols-2">
-										<div>
-											<label for="store_type" class="block text-xs font-semibold text-slate-700 mb-1">
-												Store Operation Type
-											</label>
-											<select
-												id="store_type"
-												bind:value={storeType}
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											>
-												<option value="Wholesale + Retail (Dual Counter)">Wholesale + Retail (Dual Counter)</option>
-												<option value="Wholesale Stockist & Distributor">Wholesale Stockist & Distributor</option>
-												<option value="Retail Chemist & Pharmacy">Retail Chemist & Pharmacy</option>
-												<option value="Ayurvedic & General Store">Ayurvedic & General Store</option>
-											</select>
-										</div>
-
-										<div>
-											<label for="terminal_count" class="block text-xs font-semibold text-slate-700 mb-1">
-												Billing Counter Concurrency
-											</label>
-											<select
-												id="terminal_count"
-												bind:value={terminalCount}
-												class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none min-h-[44px]"
-											>
-												<option value="1 Single Counter Terminal">1 Single Counter Terminal</option>
-												<option value="2–4 Billing Terminals (LAN Server)">2–4 Billing Terminals (LAN Server)</option>
-												<option value="5–10 Billing Terminals (Multi-User)">5–10 Billing Terminals (Multi-User)</option>
-												<option value="Multi-Location Warehouse Node">Multi-Location Warehouse Node</option>
-											</select>
-										</div>
-									</div>
-
-									<div>
-										<label for="hw_details" class="block text-xs font-semibold text-slate-700 mb-1">
-											Existing PC Hardware & Printers (Optional)
-										</label>
-										<textarea
-											id="hw_details"
-											rows={3}
-											bind:value={existingHardware}
-											placeholder="e.g. 2 Dual-Core Desktop PCs with Windows 10, 80mm TVS thermal printer, USB Honeywell barcode scanner..."
-											class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 focus:outline-none"
-										></textarea>
-									</div>
-
-									<button
-										type="submit"
-										disabled={isSubmitting}
-										class="w-full rounded-xl bg-[#1d4ed8] py-3.5 text-xs font-bold text-white shadow-md hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 min-h-[44px]"
-									>
-										{#if isSubmitting}
-											<span>Logging Store Audit Request...</span>
-										{:else}
-											<Send size={15} />
-											<span>Submit Store Hardware Audit</span>
-										{/if}
-									</button>
-								</form>
+								<a href="/register">
+									<Button variant="primary" size="lg" class="w-full sm:w-auto">
+										<span>Create Stockist Account</span>
+										<ArrowRight class="ml-1 h-4 w-4" />
+									</Button>
+								</a>
+								<a href="/login">
+									<Button variant="secondary" size="lg" class="w-full sm:w-auto">Sign In</Button>
+								</a>
 							{/if}
 						</div>
+
+						<div
+							class="mt-8 flex items-center justify-center gap-6 text-xs text-text-muted lg:justify-start"
+						>
+							<div class="flex items-center gap-1.5">
+								<CheckCircle2 class="h-4 w-4 text-accent" />
+								<span>Zero-Internet Ready</span>
+							</div>
+							<div class="flex items-center gap-1.5">
+								<CheckCircle2 class="h-4 w-4 text-accent" />
+								<span>Schedule H1 Auditing</span>
+							</div>
+							<div class="flex items-center gap-1.5">
+								<CheckCircle2 class="h-4 w-4 text-accent" />
+								<span>Multi-Counter LAN</span>
+							</div>
+						</div>
+					</div>
+
+					<!-- Authentic High-Fidelity POS Terminal Preview Card -->
+					<div class="lg:col-span-6">
+						<div class="bezel-outer mx-auto max-w-lg shadow-xl">
+							<div class="bezel-inner p-4 sm:p-5">
+								<!-- Window Titlebar -->
+								<div class="mb-3 flex items-center justify-between border-b border-border/60 pb-3">
+									<div class="flex items-center gap-2">
+										<div class="h-3 w-3 rounded-full bg-danger/80"></div>
+										<div class="h-3 w-3 rounded-full bg-warning/80"></div>
+										<div class="h-3 w-3 rounded-full bg-success/80"></div>
+										<span class="ml-2 font-mono text-xs font-semibold text-text-primary"
+											>POS Terminal • Counter 01</span
+										>
+									</div>
+									<div
+										class="flex items-center gap-1.5 rounded border border-accent/20 bg-accent-light/50 px-2 py-0.5 font-mono text-[11px] text-accent"
+									>
+										<span class="h-2 w-2 animate-pulse rounded-full bg-accent"></span>
+										<span>STANDALONE</span>
+									</div>
+								</div>
+
+								<!-- Barcode Scan Bar Mockup -->
+								<div
+									class="mb-3 flex items-center justify-between rounded-lg border border-accent/30 bg-accent-light/20 px-3 py-2 font-mono text-xs text-accent"
+								>
+									<div class="flex items-center gap-2">
+										<Barcode class="h-4 w-4 shrink-0" />
+										<span class="font-semibold">SCAN [F1]: 8901030018821</span>
+									</div>
+									<span class="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white"
+										>MATCHED</span
+									>
+								</div>
+
+								<!-- Live Line Items Table Mockup -->
+								<div class="mb-3 overflow-hidden rounded-lg border border-border/80 bg-surface">
+									<table class="w-full text-left text-xs tabular-nums">
+										<thead
+											class="border-b border-border/60 bg-surface-secondary/80 text-[10px] font-semibold text-text-muted uppercase"
+										>
+											<tr>
+												<th class="px-2.5 py-1.5">Item & Formulation</th>
+												<th class="px-2 py-1.5 text-center">Batch / Exp</th>
+												<th class="px-2 py-1.5 text-right">Qty</th>
+												<th class="px-2.5 py-1.5 text-right">Amount</th>
+											</tr>
+										</thead>
+										<tbody class="divide-y divide-border/40 text-xs">
+											<tr>
+												<td class="px-2.5 py-2">
+													<div class="font-semibold text-text-primary">Paracetamol 650mg</div>
+													<div class="text-[10px] text-text-muted">Dolo-650 (Micro Labs)</div>
+												</td>
+												<td class="px-2 py-2 text-center font-mono text-[11px]">
+													<span class="text-text-secondary">DL-9082</span>
+													<span class="block text-[10px] text-text-muted">08/27</span>
+												</td>
+												<td class="px-2 py-2 text-right font-mono font-medium">20</td>
+												<td class="px-2.5 py-2 text-right font-mono font-semibold text-text-primary"
+													>₹650.00</td
+												>
+											</tr>
+											<tr class="bg-schedule-h1-light/20">
+												<td class="px-2.5 py-2">
+													<div class="flex items-center gap-1.5">
+														<span class="font-semibold text-text-primary"
+															>Amoxicillin + Clav 625</span
+														>
+														<span
+															class="py-0.2 rounded bg-schedule-h1 px-1 text-[9px] font-bold text-white"
+															>H1</span
+														>
+													</div>
+													<div class="text-[10px] font-medium text-schedule-h1">
+														Dr. R. Sharma (Req)
+													</div>
+												</td>
+												<td class="px-2 py-2 text-center font-mono text-[11px]">
+													<span class="text-text-secondary">AX-4411</span>
+													<span class="block text-[10px] text-text-muted">11/26</span>
+												</td>
+												<td class="px-2 py-2 text-right font-mono font-medium">10</td>
+												<td class="px-2.5 py-2 text-right font-mono font-semibold text-text-primary"
+													>₹1,280.00</td
+												>
+											</tr>
+											<tr>
+												<td class="px-2.5 py-2">
+													<div class="font-semibold text-text-primary">Pantoprazole 40mg</div>
+													<div class="text-[10px] text-text-muted">Pan-40 (Alkem)</div>
+												</td>
+												<td class="px-2 py-2 text-center font-mono text-[11px]">
+													<span class="text-text-secondary">PT-1033</span>
+													<span class="block text-[10px] text-text-muted">03/27</span>
+												</td>
+												<td class="px-2 py-2 text-right font-mono font-medium">15</td>
+												<td class="px-2.5 py-2 text-right font-mono font-semibold text-text-primary"
+													>₹1,260.00</td
+												>
+											</tr>
+										</tbody>
+									</table>
+								</div>
+
+								<!-- Financial Calculation Footer Mockup -->
+								<div class="rounded-lg border border-border/80 bg-surface-secondary/70 p-3">
+									<div
+										class="flex items-center justify-between border-b border-border/40 pb-1 font-mono text-xs text-text-muted"
+									>
+										<span>Items: 3 | Total Units: 45</span>
+										<span>GST (12%): ₹382.80</span>
+									</div>
+									<div class="mt-2 flex items-center justify-between">
+										<div>
+											<span class="text-[10px] font-bold tracking-wider text-text-muted uppercase"
+												>Net Payable</span
+											>
+											<div class="font-mono text-lg font-black tracking-tight text-accent">
+												₹3,572.80
+											</div>
+										</div>
+										<button
+											type="button"
+											class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-xs"
+										>
+											<Zap class="h-3.5 w-3.5" />
+											<span>Tender [F4]</span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
 					</div>
 				</div>
 			</div>
-		</section>
+		</div>
+
+		<!-- Features Section with Double-Bezel Cards -->
+		<div class="bg-surface-secondary py-16">
+			<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+				<div class="text-center">
+					<h2 class="text-2xl font-black tracking-tight text-text-primary sm:text-3xl">
+						Engineered for Commercial Pharmacy Depots
+					</h2>
+					<p class="mx-auto mt-2 max-w-2xl text-xs text-text-muted">
+						Every workflow is calibrated for high-throughput counters, regulatory audits, and
+						offline reliability.
+					</p>
+				</div>
+
+				<div class="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<Activity class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">FEFO Batch & Expiry</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								First Expiry, First Out routing prevents write-offs and ensures product safety
+								compliance before shipment with color-coded risk alerts.
+							</p>
+						</div>
+					</div>
+
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<TrendingUp class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">Keyboard-First Billing</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								Rapidly enter 100+ line item invoices with our high-speed thermal-ready POS.
+								Complete an entire sale using only F1–F12 hotkeys.
+							</p>
+						</div>
+					</div>
+
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<Users class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">Dual-Party Khata Ledger</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								Manage outstanding balances, credit limits, and FIFO voucher settlement for retail
+								pharmacies and distributors with instant audit trails.
+							</p>
+						</div>
+					</div>
+
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<Box class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">Goods Received Notes (GRN)</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								Streamlined inward shipment entry with dual purchase rate checks, automatic batch
+								extraction, and supplier balance credit updates.
+							</p>
+						</div>
+					</div>
+
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<LayoutDashboard class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">Statutory Tax & Form 35</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								Generate Drug Inspector-ready Schedule H1 narcotic registers and GSTR-1 B2B/B2C
+								summaries with single-click CSV export.
+							</p>
+						</div>
+					</div>
+
+					<div class="bezel-outer">
+						<div class="bezel-inner p-5">
+							<div
+								class="mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-light text-accent"
+							>
+								<ShieldCheck class="h-5 w-5" />
+							</div>
+							<h3 class="mb-1 text-base font-bold text-text-primary">Multi-Terminal LAN Pairing</h3>
+							<p class="text-xs leading-relaxed text-text-secondary">
+								Pair counter cashiers and secondary tablet terminals over local WiFi via QR Code
+								without requiring an internet connection.
+							</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
 	</main>
 
-	<!-- FOOTER SECTION (Deep Teal / Navy Theme) -->
-	<footer class="bg-[#0b2930] text-slate-300 pt-16 pb-12 border-t border-teal-900">
-		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-			<div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-				<!-- Brand & Mission -->
-				<div>
-					<div class="flex items-center gap-2.5">
-						<div
-							class="flex h-9 w-9 items-center justify-center rounded-full bg-teal-500 text-white shadow-sm"
-						>
-							<Plus size={20} strokeWidth={3} />
-						</div>
-						<div class="flex flex-col">
-							<span class="text-xl font-bold tracking-tight text-white leading-none">MedERP</span>
-							<span class="text-[9px] font-bold text-teal-300 uppercase tracking-wider">Wholesale & Retail Pharmacy ERP</span>
-						</div>
-					</div>
-					<p class="mt-4 text-xs leading-relaxed text-teal-100/70">
-						Purpose-built pharmacy management software for family-owned chemist counters and wholesale distributors.
-						Featuring FEFO batch control, dual khata ledgers, and zero-compromise GST compliance.
-					</p>
-					<div class="mt-4 flex items-center gap-2 text-xs text-teal-300 font-semibold">
-						<Clock size={15} />
-						<span>100% Offline-First LAN Uptime</span>
-					</div>
-				</div>
-
-				<!-- Quick Links -->
-				<div>
-					<h4 class="text-xs font-bold uppercase tracking-wider text-white">Store Modules</h4>
-					<ul class="mt-4 space-y-2 text-xs text-slate-300">
-						<li><a href="/sales/new" class="hover:text-teal-400 transition-colors">High-Speed Billing POS</a></li>
-						<li><a href="/inventory" class="hover:text-teal-400 transition-colors">FEFO Batch Inventory</a></li>
-						<li><a href="/customers" class="hover:text-teal-400 transition-colors">Wholesale Khata Ledgers</a></li>
-						<li><a href="/purchases" class="hover:text-teal-400 transition-colors">Inward GRN Procurement</a></li>
-						<li><a href="/reports" class="hover:text-teal-400 transition-colors">GST & Schedule H1 Reports</a></li>
-					</ul>
-				</div>
-
-				<!-- Statutory Compliance -->
-				<div>
-					<h4 class="text-xs font-bold uppercase tracking-wider text-white">Statutory & Registers</h4>
-					<ul class="mt-4 space-y-2 text-xs text-slate-300">
-						<li><a href="/reports" class="hover:text-teal-400 transition-colors">Drug Schedule H/H1 Register</a></li>
-						<li><a href="/reports" class="hover:text-teal-400 transition-colors">Form 35 Narcotic Log</a></li>
-						<li><a href="/reports" class="hover:text-teal-400 transition-colors">GSTR-1 Tax Liability Summary</a></li>
-						<li><a href="/reports" class="hover:text-teal-400 transition-colors">HSN Code Tax Rate Mapping</a></li>
-						<li><a href="/inventory/batches" class="hover:text-teal-400 transition-colors">Near-Expiry (&lt;90d) Alerts</a></li>
-					</ul>
-				</div>
-
-				<!-- Contact & Store Deployment -->
-				<div>
-					<h4 class="text-xs font-bold uppercase tracking-wider text-white">Store Support & Setup</h4>
-					<p class="mt-4 text-xs text-teal-100/70">
-						Dedicated engineering support for store deployment and printer configuration:
-					</p>
-					<div class="mt-3 flex items-center gap-2.5 text-base font-bold text-teal-400">
-						<Phone size={18} />
-						<span>+91 98765 43210</span>
-					</div>
-					<div class="mt-2 flex items-center gap-2.5 text-xs text-slate-400">
-						<Mail size={14} />
-						<span>support@mederp-pharmacy.in</span>
-					</div>
-					<div class="mt-2 flex items-center gap-2.5 text-xs text-slate-400">
-						<MapPin size={14} />
-						<span>Ballia, Uttar Pradesh — India</span>
-					</div>
-				</div>
+	<!-- Footer -->
+	<footer class="border-t border-border bg-surface">
+		<div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-6 sm:px-6 lg:px-8">
+			<div class="flex items-center gap-2">
+				<Cross class="h-4 w-4 text-accent" />
+				<span class="text-xs font-medium text-text-muted">
+					MedStock ERP &copy; 2026. All rights reserved.
+				</span>
 			</div>
-
-			<!-- Bottom Copyright -->
-			<div class="mt-12 pt-8 border-t border-teal-900/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-				<div>© 2026 MedERP System. All rights reserved. Indian Drugs & Cosmetics Act & GST Compliant.</div>
-				<div class="flex items-center gap-6">
-					<a href="/login" class="hover:text-teal-400 transition-colors">Staff Login</a>
-					<a href="/sales/new" class="hover:text-teal-400 transition-colors">Counter POS</a>
-					<a href="/dashboard" class="hover:text-teal-400 transition-colors">Store Portal</a>
-					<a href="/settings" class="hover:text-teal-400 transition-colors">Settings</a>
-				</div>
+			<div class="flex gap-4">
+				<span class="text-xs text-text-muted">
+					Strictly for medical distribution and compliance workflows.
+				</span>
 			</div>
 		</div>
 	</footer>

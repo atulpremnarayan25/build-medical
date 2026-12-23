@@ -3,8 +3,6 @@ import type { ExtractTablesWithRelations } from 'drizzle-orm';
 import type { PgTransaction } from 'drizzle-orm/pg-core';
 import type * as schema from '../schema';
 
-const env = { NODE_ID: 'store_server' };
-
 export type Tx = PgTransaction<any, typeof schema, ExtractTablesWithRelations<typeof schema>>;
 
 /**
@@ -22,17 +20,20 @@ export async function logSyncOutbox(
 	tableName: string,
 	rowId: string,
 	operation: 'insert' | 'update' | 'delete',
-	payload: any
+	payload: any,
+	storeId?: string | null
 ) {
 	// In v1, there are only two nodes: 'store_server' and 'cloud'
-	const currentNode = env.NODE_ID || 'store_server';
+	const currentNode = process.env.NODE_ID || 'store_server';
 	const targetNode = currentNode === 'store_server' ? 'cloud' : 'store_server';
+	const resolvedStoreId = storeId || payload?.storeId || null;
 
 	await tx.insert(syncOutboxTable).values({
 		tableName,
 		rowId,
 		operation,
 		payload,
-		targetNode
+		targetNode,
+		storeId: resolvedStoreId
 	});
 }

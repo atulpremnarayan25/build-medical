@@ -9,12 +9,12 @@ export function createSaleService(
 	internalBatchService?: ReturnType<typeof createBatchService>
 ) {
 	return {
-		async getSales(): Promise<Sale[]> {
-			return repo.getAll();
+		async getSales(limit?: number, offset?: number, storeId?: string): Promise<Sale[]> {
+			return repo.getAll(limit, offset, storeId);
 		},
 
-		async getSale(id: string): Promise<Sale | null> {
-			return repo.getById(id);
+		async getSale(id: string, storeId?: string): Promise<Sale | null> {
+			return repo.getById(id, storeId);
 		},
 
 		async createSale(input: CreateSaleInput): Promise<Sale> {
@@ -65,29 +65,67 @@ export function createSaleService(
 			return repo.updatePaymentDetails(id, paidAmount, dueAmount, paymentStatus);
 		},
 
-		async getSalesByCustomer(customerId: string): Promise<Sale[]> {
-			return repo.getByCustomerId(customerId);
+		async getSalesByCustomer(customerId: string, storeId?: string): Promise<Sale[]> {
+			return repo.getByCustomerId(customerId, storeId);
 		},
 
-		async getSalesByDateRange(from: string, to: string): Promise<Sale[]> {
-			return repo.getByDateRange(from, to);
+		async getSalesByDateRange(from: string, to: string, storeId?: string): Promise<Sale[]> {
+			return repo.getByDateRange(from, to, storeId);
 		},
 
-		async getDashboardSummary(): Promise<{
+		async getPaginatedSales(opts: {
+			page?: number;
+			limit?: number;
+			customerId?: string;
+			status?: string;
+			search?: string;
+			storeId?: string;
+		}) {
+			if (repo.getPaginated) {
+				return repo.getPaginated(opts);
+			}
+			const all = opts.customerId
+				? await repo.getByCustomerId(opts.customerId)
+				: await repo.getAll();
+			let filtered = all;
+			if (opts.status) {
+				filtered = filtered.filter((s) => s.status === opts.status);
+			}
+			if (opts.search) {
+				const q = opts.search.toLowerCase();
+				filtered = filtered.filter(
+					(s) =>
+						s.invoiceNumber.toLowerCase().includes(q) ||
+						(s.customerName && s.customerName.toLowerCase().includes(q))
+				);
+			}
+			const page = Math.max(1, opts.page || 1);
+			const limit = Math.max(1, Math.min(100, opts.limit || 50));
+			const total = filtered.length;
+			const totalPages = Math.ceil(total / limit) || 1;
+			const items = filtered.slice((page - 1) * limit, page * limit);
+			return { items, total, page, limit, totalPages };
+		},
+
+		async getDashboardSummary(storeId?: string): Promise<{
 			todaySalesCount: number;
 			todaySalesTotal: number;
 			todayItemsSold: number;
 			totalReceivables: number;
 		}> {
+			if (repo.getDashboardSummary) {
+				return repo.getDashboardSummary(storeId);
+			}
 			const today = new Date().toISOString().split('T')[0];
 			const allSales = await repo.getAll();
-			const todaySales = allSales.filter((s) => s.date.startsWith(today));
+			const activeSales = allSales.filter((s) => s.status !== 'cancelled');
+			const todaySales = activeSales.filter((s) => s.date.startsWith(today));
 
 			const todayItemsSold = todaySales.reduce((total, sale) => {
 				return total + sale.items.reduce((sum, item) => sum + item.quantity, 0);
 			}, 0);
 
-			const totalReceivables = allSales.reduce((sum, s) => sum + s.dueAmount, 0);
+			const totalReceivables = activeSales.reduce((sum, s) => sum + s.dueAmount, 0);
 
 			return {
 				todaySalesCount: todaySales.length,

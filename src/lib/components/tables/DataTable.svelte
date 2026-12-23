@@ -9,17 +9,24 @@
 		}[];
 		row: import('svelte').Snippet<[T]>;
 		emptyMessage?: string;
+		stickyHeader?: boolean;
 	};
 
-	let { items, columns, row, emptyMessage = 'No data available.' }: Props = $props();
+	let {
+		items,
+		columns,
+		row,
+		emptyMessage = 'No data available.',
+		stickyHeader = false
+	}: Props = $props();
 </script>
 
-<div
-	class="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-xs"
->
-	<table class="w-full text-left text-xs text-slate-700">
+<div class="overflow-x-auto rounded-xl border border-border bg-surface shadow-2xs">
+	<table class="w-full text-left text-xs text-text-secondary tabular-nums">
 		<thead
-			class="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold tracking-wider text-slate-500 uppercase"
+			class="border-b border-border bg-surface-secondary text-[11px] font-semibold tracking-wider text-text-muted uppercase {stickyHeader
+				? 'sticky top-0 z-10 shadow-xs'
+				: ''}"
 		>
 			<tr>
 				{#each columns as col (col.header)}
@@ -37,18 +44,13 @@
 		<tbody class="divide-y divide-slate-100">
 			{#if items.length === 0}
 				<tr>
-					<td
-						colspan={columns.length}
-						class="px-4 py-8 text-center text-slate-400"
-					>
+					<td colspan={columns.length} class="px-4 py-8 text-center text-text-muted">
 						{emptyMessage}
 					</td>
 				</tr>
 			{:else}
 				{#each items as item, index (index)}
-					<tr
-						class="transition-colors hover:bg-teal-50/40"
-					>
+					<tr class="transition-colors hover:bg-surface-hover/70">
 						{@render row(item)}
 					</tr>
 				{/each}

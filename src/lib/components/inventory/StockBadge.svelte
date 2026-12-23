@@ -19,13 +19,21 @@
 
 	let variant: 'warning' | 'danger' | 'neutral' = $derived(
 		derivedStatus === 'healthy'
-			? 'neutral' // Normal stock shouldn't draw too much attention
+			? 'neutral'
 			: derivedStatus === 'low-stock'
 				? 'warning'
 				: 'danger'
 	);
+
+	let statusLabel = $derived(
+		derivedStatus === 'out-of-stock'
+			? 'Out of stock'
+			: derivedStatus === 'low-stock'
+				? `${quantity} units · Low`
+				: `${quantity} units`
+	);
 </script>
 
 <Badge {variant} size="sm">
-	{quantity} units
+	{statusLabel}
 </Badge>
