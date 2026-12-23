@@ -16,37 +16,59 @@ export class DbSupplierRepository implements SupplierRepository {
 
 	private _balanceSql() {
 		return sql<string>`(
-			COALESCE((SELECT SUM(CAST(total_amount AS NUMERIC)) FROM purchases WHERE purchases.supplier_id = suppliers.id AND purchases.status != 'cancelled'), 0)
+			COALESCE(CAST(suppliers.opening_balance AS NUMERIC), 0)
+			+ COALESCE((SELECT SUM(CAST(total_amount AS NUMERIC)) FROM purchases WHERE purchases.supplier_id = suppliers.id AND purchases.status != 'cancelled'), 0)
 			- COALESCE((SELECT SUM(CAST(amount AS NUMERIC)) FROM payments WHERE payments.supplier_id = suppliers.id AND payments.direction = 'supplier_payment'), 0)
 			- COALESCE((
 				SELECT SUM(CAST(ri.line_amount AS NUMERIC))
 				FROM returns r
 				JOIN return_items ri ON r.id = ri.return_id
 				JOIN purchases p ON r.original_purchase_id = p.id
-				WHERE p.supplier_id = suppliers.id AND r.return_type = 'purchase_return'
+				WHERE p.supplier_id = suppliers.id AND r.return_type = 'purchase_return' AND p.status != 'cancelled'
 			), 0)
 		)`;
 	}
 
+	private _selectFields() {
+		return {
+			id: suppliersTable.id,
+			storeId: suppliersTable.storeId,
+			name: suppliersTable.name,
+			code: suppliersTable.code,
+			contactPhone: suppliersTable.contactPhone,
+			telephone: suppliersTable.telephone,
+			address: suppliersTable.address,
+			city: suppliersTable.city,
+			pinCode: suppliersTable.pinCode,
+			gstin: suppliersTable.gstin,
+			stateCode: suppliersTable.stateCode,
+			stateName: suppliersTable.stateName,
+			panNo: suppliersTable.panNo,
+			drugLicenseNo1: suppliersTable.drugLicenseNo1,
+			drugLicenseNo2: suppliersTable.drugLicenseNo2,
+			drugLicenseExpiry: suppliersTable.drugLicenseExpiry,
+			fssaiLicenseNo: suppliersTable.fssaiLicenseNo,
+			tdsApplicable: suppliersTable.tdsApplicable,
+			creditDays: suppliersTable.creditDays,
+			openingBalance: suppliersTable.openingBalance,
+			contactPerson: suppliersTable.contactPerson,
+			remarks: suppliersTable.remarks,
+			isActive: suppliersTable.isActive,
+			isDeleted: suppliersTable.isDeleted,
+			createdAt: suppliersTable.createdAt,
+			updatedAt: suppliersTable.updatedAt,
+			outstandingBalance: this._balanceSql()
+		};
+	}
+
 	async getAll(storeId?: string): Promise<Supplier[]> {
-		const conditions = [eq(suppliersTable.isActive, true)];
+		const conditions = [eq(suppliersTable.isActive, true), eq(suppliersTable.isDeleted, false)];
 		if (storeId) {
 			conditions.push(eq(suppliersTable.storeId, storeId));
 		}
 
 		const rows = await this._db
-			.select({
-				id: suppliersTable.id,
-				storeId: suppliersTable.storeId,
-				name: suppliersTable.name,
-				contactPhone: suppliersTable.contactPhone,
-				address: suppliersTable.address,
-				gstin: suppliersTable.gstin,
-				isActive: suppliersTable.isActive,
-				createdAt: suppliersTable.createdAt,
-				updatedAt: suppliersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(suppliersTable)
 			.where(and(...conditions));
 
@@ -57,24 +79,13 @@ export class DbSupplierRepository implements SupplierRepository {
 	}
 
 	async getById(id: string, storeId?: string): Promise<Supplier | null> {
-		const conditions = [eq(suppliersTable.id, id)];
+		const conditions = [eq(suppliersTable.id, id), eq(suppliersTable.isDeleted, false)];
 		if (storeId) {
 			conditions.push(eq(suppliersTable.storeId, storeId));
 		}
 
 		const rows = await this._db
-			.select({
-				id: suppliersTable.id,
-				storeId: suppliersTable.storeId,
-				name: suppliersTable.name,
-				contactPhone: suppliersTable.contactPhone,
-				address: suppliersTable.address,
-				gstin: suppliersTable.gstin,
-				isActive: suppliersTable.isActive,
-				createdAt: suppliersTable.createdAt,
-				updatedAt: suppliersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(suppliersTable)
 			.where(and(...conditions))
 			.limit(1);
@@ -221,6 +232,7 @@ export class DbSupplierRepository implements SupplierRepository {
 		const search = `%${query}%`;
 		const conditions = [
 			eq(suppliersTable.isActive, true),
+			eq(suppliersTable.isDeleted, false),
 			or(
 				ilike(suppliersTable.name, search),
 				ilike(suppliersTable.contactPhone, search),
@@ -232,18 +244,7 @@ export class DbSupplierRepository implements SupplierRepository {
 			conditions.push(eq(suppliersTable.storeId, storeId));
 		}
 		const rows = await this._db
-			.select({
-				id: suppliersTable.id,
-				storeId: suppliersTable.storeId,
-				name: suppliersTable.name,
-				contactPhone: suppliersTable.contactPhone,
-				address: suppliersTable.address,
-				gstin: suppliersTable.gstin,
-				isActive: suppliersTable.isActive,
-				createdAt: suppliersTable.createdAt,
-				updatedAt: suppliersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(suppliersTable)
 			.where(and(...conditions));
 		return rows.map((r: any) => ({

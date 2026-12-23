@@ -32,10 +32,11 @@
 </script>
 
 <div
-	class="flex w-84 items-start gap-3 rounded-xl border px-4 py-3 shadow-xl backdrop-blur-xs transition-all duration-150 {typeStyles[
+	class="flex w-[calc(100vw-2rem)] max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-xl backdrop-blur-xs transition-all duration-150 {typeStyles[
 		type
 	].container}"
-	role="alert"
+	role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
+	aria-live={type === 'error' ? 'assertive' : 'polite'}
 >
 	<div class="mt-0.5 shrink-0 {typeStyles[type].iconColor}">
 		{#if type === 'success'}

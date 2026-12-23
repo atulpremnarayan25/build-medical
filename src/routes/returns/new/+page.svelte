@@ -140,17 +140,21 @@
 	}
 
 	async function searchProducts() {
-		if (productSearchQuery.length < 2) {
+		if (productSearchQuery.trim().length < 2) {
 			productResults = [];
 			return;
 		}
 		try {
-			const res = await fetch(`/api/products?q=${encodeURIComponent(productSearchQuery)}`);
+			const res = await fetch(`/api/products?search=${encodeURIComponent(productSearchQuery.trim())}`);
 			if (res.ok) {
-				productResults = await res.json();
+				const body = await res.json();
+				productResults = Array.isArray(body) ? body : body?.data || [];
+			} else {
+				productResults = [];
 			}
 		} catch (e) {
 			console.error(e);
+			productResults = [];
 		}
 	}
 
@@ -219,21 +223,22 @@
 
 	function updateItemQty(index: number, newQty: number) {
 		const item = items[index];
-		const qty = Math.max(1, newQty);
+		const upper = item.maxQty && item.maxQty > 0 ? item.maxQty : Infinity;
+		const qty = Math.min(upper, Math.max(1, Number.isFinite(newQty) ? newQty : 1));
 		items[index] = {
 			...item,
 			quantity: qty,
-			lineAmount: qty * item.unitRate
+			lineAmount: Number((qty * item.unitRate).toFixed(2))
 		};
 	}
 
 	function updateItemRate(index: number, newRate: number) {
 		const item = items[index];
-		const rate = Math.max(0, newRate);
+		const rate = Math.max(0, Number.isFinite(newRate) ? newRate : 0);
 		items[index] = {
 			...item,
 			unitRate: rate,
-			lineAmount: item.quantity * rate
+			lineAmount: Number((item.quantity * rate).toFixed(2))
 		};
 	}
 
@@ -242,8 +247,19 @@
 	let grandTotal = $derived(items.reduce((sum, item) => sum + item.lineAmount, 0));
 
 	async function handleSaveReturn() {
+		if (isSubmitting) return;
+
 		if (items.length === 0) {
 			addToast('error', 'Add at least one return item to issue voucher');
+			return;
+		}
+		if (!selectedInvoiceId) {
+			addToast(
+				'error',
+				returnType === 'sales_return'
+					? 'Select the original sales invoice before issuing a Credit Note'
+					: 'Select the original purchase bill before issuing a Debit Note'
+			);
 			return;
 		}
 
@@ -255,6 +271,10 @@
 			}
 			if (it.quantity <= 0) {
 				addToast('error', `Row ${i + 1}: Quantity must be greater than zero`);
+				return;
+			}
+			if (it.maxQty && it.quantity > it.maxQty) {
+				addToast('error', `Row ${i + 1}: Cannot return more than original quantity (${it.maxQty})`);
 				return;
 			}
 		}
@@ -285,8 +305,8 @@
 			});
 
 			if (!res.ok) {
-				const err = await res.json();
-				throw new Error(err.message || 'Failed to process return');
+				const err = await res.json().catch(() => ({}));
+				throw new Error(err?.error?.message || err?.message || 'Failed to process return');
 			}
 
 			addToast(
@@ -303,7 +323,7 @@
 	}
 
 	function handleWindowKeydown(e: KeyboardEvent) {
-		if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
 			e.preventDefault();
 			handleSaveReturn();
 		}

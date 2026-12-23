@@ -16,14 +16,15 @@
 	} from '$lib/types/index.js';
 	import { purchaseService } from '$lib/services/index.js';
 	import { addToast } from '$lib/stores/toastStore.svelte.js';
-	import { toPaise, percentOf, roundToRupee, paiseToRupees } from '$lib/utils/money.js';
+	import { tryToPaise, percentOf, roundToRupee, paiseToRupees } from '$lib/utils/money.js';
+	import { toLocalDateString } from '$lib/utils/formatters.js';
 
 	// Header State
 	let selectedSupplier = $state<Supplier | null>(null);
 	let isSupplierSelected = $derived(selectedSupplier !== null);
 	let invoiceNumber = $state('');
 	let internalPurchaseNo = $state('PUR-NEW');
-	let invoiceDate = $state(new Date().toISOString().split('T')[0]);
+	let invoiceDate = $state(toLocalDateString());
 	let paymentType = $state<PaymentMethod>('credit'); // Usually credit by default
 
 	let searchInputRef = $state<HTMLInputElement | undefined>();
@@ -60,7 +61,7 @@
 			const packSize = Number(item.packSize) || 1;
 			const baseQty = (qty + freeQty) * packSize;
 
-			const ratePaise = toPaise(item.purchaseRate || 0);
+			const ratePaise = tryToPaise(item.purchaseRate || 0);
 			const lineGrossPaise = qty * ratePaise;
 			const discountPaise = percentOf(lineGrossPaise, item.discount || 0);
 			const taxablePaise = lineGrossPaise - discountPaise;
@@ -218,8 +219,7 @@
 				paidAmount: isCredit ? 0 : grandTotal,
 				dueAmount: isCredit ? grandTotal : 0,
 				status: 'confirmed',
-				notes: `Internal Ref: ${internalPurchaseNo}`,
-				createdBy: 'user-001'
+				notes: `Internal Ref: ${internalPurchaseNo}`
 			};
 
 			await purchaseService.createPurchase(payload);
@@ -231,7 +231,7 @@
 			selectedSupplier = null;
 			invoiceNumber = '';
 			paymentType = 'credit';
-			invoiceDate = new Date().toISOString().split('T')[0];
+			invoiceDate = toLocalDateString();
 			await generateInternalNumber();
 
 			supplierInputRef?.focus();
@@ -251,7 +251,7 @@
 	}
 
 	function handleWindowKeydown(e: KeyboardEvent) {
-		if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
 			e.preventDefault();
 			handleSavePurchase();
 		}

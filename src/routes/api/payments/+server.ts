@@ -28,9 +28,24 @@ export async function POST({ request, locals }) {
 
 	const data = await request.json();
 
-	// Restrict supplier payouts to owner_admin
+	const amount = Number(data?.amount);
+	if (!Number.isFinite(amount) || amount <= 0) {
+		return errorResponse('VALIDATION_ERROR', 'Payment amount must be a positive finite number', 400);
+	}
+	data.amount = amount;
+
+	// Determine direction explicitly; reject ambiguous payloads so billers
+	// cannot omit partyType/type to default into supplier_payment.
+	const isCustomerPayment =
+		data.partyType === 'customer' || data.type === 'received' || data.type === 'in';
 	const isSupplierPayment =
 		data.partyType === 'supplier' || data.type === 'made' || data.type === 'out';
+
+	if (!isCustomerPayment && !isSupplierPayment) {
+		return errorResponse('VALIDATION_ERROR', 'Payment direction (customer/supplier) is required', 400);
+	}
+
+	// Restrict supplier payouts to owner_admin
 	if (isSupplierPayment && locals.user.role !== 'owner_admin') {
 		return new Response(
 			JSON.stringify({ error: 'Forbidden: Admin role required for supplier payments' }),
@@ -43,6 +58,10 @@ export async function POST({ request, locals }) {
 		data.storeId = locals.user.storeId;
 	}
 
-	const payment = await paymentService.createPayment(data);
-	return json(payment);
+	try {
+		const payment = await paymentService.createPayment(data);
+		return json(payment);
+	} catch (err: any) {
+		return errorResponse('BAD_REQUEST', err.message || 'Failed to record payment', 400);
+	}
 }

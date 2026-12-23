@@ -9,7 +9,10 @@ export async function GET({ params, locals }: RequestEvent) {
 		}
 
 		const { id } = params;
-		const batches = await inventoryService.getBatchesByProduct(id);
+		const batches = await inventoryService.getBatchesByProduct(
+			id,
+			locals.user.storeId || undefined
+		);
 
 		// Sort by expiry date ascending (FEFO view)
 		batches.sort((a, b) => {

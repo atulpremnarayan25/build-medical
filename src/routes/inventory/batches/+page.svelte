@@ -25,16 +25,29 @@
 		ShieldAlert
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { parsePharmaExpiryEndOfMonth } from '$lib/utils/formatters.js';
 
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let batches = $state<Batch[]>([]);
 
+	const initialStatus = page.url.searchParams.get('status') || 'all';
 	let searchQuery = $state('');
-	let statusFilter = $state<string>('all');
+	let statusFilter = $state<string>(
+		['all', 'expired', 'near-expiry', 'low-stock', 'out-of-stock', 'healthy'].includes(initialStatus)
+			? initialStatus
+			: 'all'
+	);
 	let sortBy = $state<'expiry_asc' | 'expiry_desc' | 'stock_asc' | 'stock_desc' | 'val_desc'>(
 		'expiry_asc'
 	);
+
+	function daysUntilExpiry(dateStr: string): number {
+		const parsed = parsePharmaExpiryEndOfMonth(dateStr);
+		if (!parsed) return 9999;
+		return Math.ceil((parsed.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+	}
 
 	// Pagination
 	let currentPage = $state(1);
@@ -43,28 +56,16 @@
 	// Metrics
 	let totalBatches = $derived(batches.length);
 	let healthyBatches = $derived(
-		batches.filter((b) => {
-			const diffDays = Math.ceil(
-				(new Date(b.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-			);
-			return diffDays > 90 && b.quantity > 10;
-		}).length
+		batches.filter((b) => daysUntilExpiry(b.expiryDate) > 90 && b.quantity > 10).length
 	);
 	let nearExpiryBatches = $derived(
 		batches.filter((b) => {
-			const diffDays = Math.ceil(
-				(new Date(b.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-			);
+			const diffDays = daysUntilExpiry(b.expiryDate);
 			return diffDays >= 0 && diffDays <= 90;
 		}).length
 	);
 	let expiredBatches = $derived(
-		batches.filter((b) => {
-			const diffDays = Math.ceil(
-				(new Date(b.expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-			);
-			return diffDays < 0;
-		}).length
+		batches.filter((b) => daysUntilExpiry(b.expiryDate) < 0).length
 	);
 	let lowStockBatches = $derived(batches.filter((b) => b.quantity > 0 && b.quantity <= 10).length);
 
@@ -81,18 +82,15 @@
 			const query = searchQuery.toLowerCase();
 			list = list.filter(
 				(b) =>
-					b.productName.toLowerCase().includes(query) ||
-					b.batchNumber.toLowerCase().includes(query) ||
+					(b.productName || '').toLowerCase().includes(query) ||
+					(b.batchNumber || '').toLowerCase().includes(query) ||
 					(b.supplierName && b.supplierName.toLowerCase().includes(query))
 			);
 		}
 
 		if (statusFilter !== 'all') {
-			const now = Date.now();
 			list = list.filter((b) => {
-				const diffDays = Math.ceil(
-					(new Date(b.expiryDate).getTime() - now) / (1000 * 60 * 60 * 24)
-				);
+				const diffDays = daysUntilExpiry(b.expiryDate);
 				if (statusFilter === 'expired') return diffDays < 0;
 				if (statusFilter === 'near-expiry') return diffDays >= 0 && diffDays <= 90;
 				if (statusFilter === 'low-stock') return b.quantity > 0 && b.quantity <= 10;

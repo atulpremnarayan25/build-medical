@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Calendar } from '@lucide/svelte';
+	import { toLocalDateString } from '$lib/utils/formatters.js';
 
 	interface DateRangePickerProps {
 		from?: string;
@@ -16,7 +17,7 @@
 	}: DateRangePickerProps = $props();
 
 	function formatDate(d: Date): string {
-		return d.toISOString().split('T')[0];
+		return toLocalDateString(d);
 	}
 
 	function setPreset(preset: 'today' | 'yesterday' | '7d' | '30d' | 'this_month') {

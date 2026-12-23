@@ -27,10 +27,10 @@
 	let {
 		slip,
 		store = {
-			name: 'MedStock Pharmacy',
-			address: '123 Healthcare Road, Medical Square',
-			phone: '+91 98765 43210',
-			gstin: '29ABCDE1234F1Z5'
+			name: 'MedStock ERP',
+			address: null,
+			phone: null,
+			gstin: null
 		}
 	}: {
 		slip: ReceiptSlipData | null;
@@ -137,7 +137,9 @@
 				{/if}
 
 				<div class="flex items-center justify-between border-t border-dashed border-gray-400 pt-1">
-					<span class="text-sm font-bold">AMOUNT RECEIVED:</span>
+					<span class="text-sm font-bold">
+						{slip.partyType === 'customer' ? 'AMOUNT RECEIVED:' : 'AMOUNT PAID:'}
+					</span>
 					<span class="font-mono text-base font-extrabold">{formatCurrency(slip.amount)}</span>
 				</div>
 
@@ -159,7 +161,11 @@
 					<span class="font-mono font-medium">{formatCurrency(slip.previousBalance)}</span>
 				</div>
 				<div class="flex justify-between font-semibold text-success">
-					<span>Current Payment Credit:</span>
+					<span>
+						{slip.partyType === 'customer'
+							? 'Current Payment Credit:'
+							: 'Current Payment Debit:'}
+					</span>
 					<span class="font-mono">- {formatCurrency(slip.amount)}</span>
 				</div>
 				<div class="flex justify-between border-t border-gray-300 pt-0.5 text-xs font-bold">

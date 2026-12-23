@@ -13,10 +13,12 @@ const inFlightRequests = new Map<string, Promise<Response>>();
 
 export async function apiFetch(url: string, options: FetchOptions = {}): Promise<Response> {
 	const method = (options.method || 'GET').toUpperCase();
-	const dedupeKey = method === 'GET' && options.dedupe !== false ? url : null;
+	// Never deduplicate requests carrying a caller-supplied AbortSignal,
+	// since cancelling one caller would abort the shared request.
+	const dedupeKey =
+		method === 'GET' && options.dedupe !== false && !options.signal ? url : null;
 
 	if (dedupeKey && inFlightRequests.has(dedupeKey)) {
-		// Return cloned response from the in-flight promise so body can be read independently
 		const originalResponse = await inFlightRequests.get(dedupeKey)!;
 		return originalResponse.clone();
 	}
@@ -54,6 +56,9 @@ export async function apiFetch(url: string, options: FetchOptions = {}): Promise
 
 	if (dedupeKey) {
 		inFlightRequests.set(dedupeKey, fetchPromise);
+		// Clone for the initiator too so concurrent callers never hit "Body already used"
+		const response = await fetchPromise;
+		return response.clone();
 	}
 
 	return fetchPromise;

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
+import crypto from 'crypto';
 import { spawn } from 'child_process';
 
 export interface BackupMeta {
@@ -45,6 +46,51 @@ function getDatabaseUrl(): string {
 				})()
 			: 'postgresql://mederp@localhost:5432/mederp')
 	);
+}
+
+/**
+ * Pass PostgreSQL credentials via environment variables so passwords never
+ * appear in process argument lists (`ps aux`).
+ */
+function buildPgEnv(dbUrl: string): NodeJS.ProcessEnv {
+	const env: NodeJS.ProcessEnv = { ...process.env };
+	try {
+		const parsed = new URL(dbUrl);
+		if (parsed.hostname) env.PGHOST = parsed.hostname;
+		if (parsed.port) env.PGPORT = parsed.port;
+		if (parsed.username) env.PGUSER = decodeURIComponent(parsed.username);
+		if (parsed.password) {
+			env.PGPASSWORD = decodeURIComponent(parsed.password);
+		} else {
+			delete env.PGPASSWORD;
+		}
+		const dbName = parsed.pathname.replace(/^\//, '');
+		if (dbName) env.PGDATABASE = decodeURIComponent(dbName);
+		const sslMode = parsed.searchParams.get('sslmode');
+		if (sslMode) env.PGSSLMODE = sslMode;
+		const hostParam = parsed.searchParams.get('host');
+		if (hostParam) env.PGHOST = hostParam;
+	} catch {
+		// Fall back to existing PG* environment variables
+	}
+	return env;
+}
+
+function assertInsideDirectory(filePath: string, baseDir: string): string {
+	const resolvedBase = path.resolve(baseDir);
+	const resolvedTarget = path.resolve(filePath);
+	if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(resolvedBase + path.sep)) {
+		throw new Error('Invalid backup path: outside backups directory');
+	}
+	return resolvedTarget;
+}
+
+function removeFileIfExists(filePath: string) {
+	try {
+		if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+	} catch {
+		// Best-effort cleanup
+	}
 }
 
 export function getBackupsDirectory(): string {
@@ -128,55 +174,49 @@ export async function createBackup(
 	const dbUrl = getDatabaseUrl();
 	const now = new Date();
 	const pad = (n: number) => String(n).padStart(2, '0');
-	const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+	const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}_${crypto.randomBytes(2).toString('hex')}`;
 	const filename = `${BACKUP_PREFIX}${stamp}.sql.gz`;
 	const fullPath = path.join(targetDir, filename);
 
 	return new Promise<BackupResult>((resolve, reject) => {
-		const pgDump = spawn('pg_dump', [
-			dbUrl,
-			'--clean',
-			'--if-exists',
-			'--no-owner',
-			'--no-privileges'
-		]);
+		const pgDump = spawn(
+			'pg_dump',
+			['--clean', '--if-exists', '--no-owner', '--no-privileges'],
+			{ env: buildPgEnv(dbUrl), stdio: ['ignore', 'pipe', 'pipe'] }
+		);
 
 		const gzip = zlib.createGzip({ level: 9 });
 		const output = fs.createWriteStream(fullPath);
 
 		let dumpError = '';
-		let resolved = false;
+		let dumpExitCode: number | null = null;
+		let outputFinished = false;
+		let settled = false;
 
-		pgDump.stderr.on('data', (data) => {
-			dumpError += data.toString();
-		});
+		const fail = (err: Error) => {
+			if (settled) return;
+			settled = true;
+			if (!pgDump.killed) pgDump.kill();
+			gzip.destroy();
+			output.destroy();
+			removeFileIfExists(fullPath);
+			reject(err);
+		};
 
-		pgDump.on('error', (err) => {
-			if (!resolved) {
-				resolved = true;
-				reject(new Error(`Failed to spawn pg_dump: ${err.message}`));
+		const tryComplete = () => {
+			if (settled || !outputFinished || dumpExitCode === null) return;
+			if (dumpExitCode !== 0) {
+				fail(new Error(`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`));
+				return;
 			}
-		});
-
-		gzip.on('error', (err) => {
-			if (!resolved) {
-				resolved = true;
-				reject(new Error(`Gzip compression error: ${err.message}`));
-			}
-		});
-
-		output.on('error', (err) => {
-			if (!resolved) {
-				resolved = true;
-				reject(new Error(`File write error: ${err.message}`));
-			}
-		});
-
-		output.on('finish', () => {
-			if (resolved) return;
-			resolved = true;
+			settled = true;
 			try {
 				const stats = fs.statSync(fullPath);
+				if (stats.size === 0) {
+					removeFileIfExists(fullPath);
+					reject(new Error('pg_dump produced an empty backup file'));
+					return;
+				}
 				const purged = pruneOldBackups(targetDir, retention);
 				const remaining = listBackups(targetDir).length;
 
@@ -193,8 +233,40 @@ export async function createBackup(
 					totalRemaining: remaining
 				});
 			} catch (e: any) {
+				removeFileIfExists(fullPath);
 				reject(e);
 			}
+		};
+
+		pgDump.stderr.on('data', (data) => {
+			dumpError += data.toString();
+		});
+
+		pgDump.on('error', (err) => {
+			fail(new Error(`Failed to spawn pg_dump: ${err.message}`));
+		});
+
+		pgDump.on('close', (code) => {
+			dumpExitCode = code ?? 1;
+			if (dumpExitCode !== 0) {
+				output.destroy();
+				fail(new Error(`pg_dump exited with code ${dumpExitCode}: ${dumpError.trim() || 'unknown error'}`));
+				return;
+			}
+			tryComplete();
+		});
+
+		gzip.on('error', (err) => {
+			fail(new Error(`Gzip compression error: ${err.message}`));
+		});
+
+		output.on('error', (err) => {
+			fail(new Error(`File write error: ${err.message}`));
+		});
+
+		output.on('finish', () => {
+			outputFinished = true;
+			tryComplete();
 		});
 
 		pgDump.stdout.pipe(gzip).pipe(output);
@@ -206,17 +278,20 @@ export async function createBackup(
  */
 export async function restoreBackup(
 	selectedPath?: string,
-	databaseUrl?: string
+	databaseUrl?: string,
+	baseDir = DEFAULT_BACKUPS_DIR
 ): Promise<RestoreResult> {
 	const dbUrl = databaseUrl || getDatabaseUrl();
 
 	let backupFile = selectedPath;
 	if (!backupFile) {
-		const existing = listBackups();
+		const existing = listBackups(baseDir);
 		if (existing.length === 0) {
 			throw new Error('No backups found in ./backups directory to restore.');
 		}
 		backupFile = existing[0].path; // Latest backup
+	} else {
+		backupFile = assertInsideDirectory(backupFile, baseDir);
 	}
 
 	if (!fs.existsSync(backupFile)) {
@@ -226,36 +301,54 @@ export async function restoreBackup(
 	const filename = path.basename(backupFile);
 
 	return new Promise<RestoreResult>((resolve, reject) => {
-		const psql = spawn('psql', [dbUrl, '-q', '-X']);
+		const psql = spawn('psql', ['-q', '-X', '--single-transaction', '-v', 'ON_ERROR_STOP=1'], {
+			env: buildPgEnv(dbUrl),
+			stdio: ['pipe', 'ignore', 'pipe']
+		});
 		const input = fs.createReadStream(backupFile);
 		const gunzip = zlib.createGunzip();
 
 		let psqlError = '';
-		let finished = false;
+		let settled = false;
+
+		const fail = (err: Error) => {
+			if (settled) return;
+			settled = true;
+			if (!psql.killed) psql.kill();
+			input.destroy();
+			gunzip.destroy();
+			reject(err);
+		};
+
+		input.on('error', (err) => fail(new Error(`Backup read error: ${err.message}`)));
+		gunzip.on('error', (err) => fail(new Error(`Backup decompression error: ${err.message}`)));
+		psql.stdin.on('error', (err) => {
+			// EPIPE happens if psql exits early; let the close handler report stderr
+			if ((err as NodeJS.ErrnoException).code !== 'EPIPE') {
+				fail(new Error(`psql input error: ${err.message}`));
+			}
+		});
 
 		psql.stderr.on('data', (chunk) => {
 			psqlError += chunk.toString();
 		});
 
 		psql.on('error', (err) => {
-			if (!finished) {
-				finished = true;
-				reject(new Error(`Failed to spawn psql: ${err.message}`));
-			}
+			fail(new Error(`Failed to spawn psql: ${err.message}`));
 		});
 
 		psql.on('close', (code) => {
-			if (!finished) {
-				finished = true;
-				if (code !== 0) {
-					console.warn(`psql exited with code ${code}: ${psqlError}`);
-				}
-				resolve({
-					success: true,
-					restoredFile: filename,
-					message: `Successfully restored database from ${filename}`
-				});
+			if (settled) return;
+			settled = true;
+			if (code !== 0) {
+				reject(new Error(`psql restore failed with code ${code}: ${psqlError.trim() || 'unknown error'}`));
+				return;
 			}
+			resolve({
+				success: true,
+				restoredFile: filename,
+				message: `Successfully restored database from ${filename}`
+			});
 		});
 
 		input.pipe(gunzip).pipe(psql.stdin);

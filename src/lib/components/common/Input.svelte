@@ -38,8 +38,16 @@
 		onkeydown
 	}: InputProps = $props();
 
+	let inputEl: HTMLInputElement | undefined = $state();
+
 	function handleClear() {
 		value = '';
+		queueMicrotask(() => {
+			if (inputEl) {
+				inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+				inputEl.focus();
+			}
+		});
 	}
 </script>
 
@@ -70,6 +78,7 @@
 		{/if}
 
 		<input
+			bind:this={inputEl}
 			{type}
 			id={name}
 			{name}
@@ -79,6 +88,8 @@
 			{disabled}
 			{oninput}
 			{onkeydown}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? `${name}-error` : undefined}
 			class="w-full rounded-lg border px-3 py-1.5 text-sm text-text-primary transition-all outline-none placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:bg-surface-hover disabled:opacity-60 {error
 				? 'border-danger focus:border-danger focus:ring-danger/15'
 				: 'border-border'} bg-surface {prefixIcon ? 'pl-9' : ''} {suffixIcon || (clearable && value)
@@ -103,6 +114,6 @@
 	</div>
 
 	{#if error}
-		<p class="text-xs font-medium text-danger" role="alert">{error}</p>
+		<p id="{name}-error" class="text-xs font-medium text-danger" role="alert">{error}</p>
 	{/if}
 </div>

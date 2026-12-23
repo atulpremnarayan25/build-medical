@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Bind Tailwind v4 dark: variants to explicit theme toggle class/attribute as well as system preference */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
 	/* Semantic surfaces & borders mapped to CSS variables for instant live theming */
 	--color-surface: var(--surface);
@@ -286,4 +289,42 @@ body {
 	z-index: 10;
 	background-color: var(--surface);
 	box-shadow: 0 1px 0 var(--border);
+}
+
+/* Global Print Isolation: prevent ERP viewport shell from clipping multi-page invoices & registers */
+@media print {
+	html,
+	body {
+		height: auto !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+		background: #ffffff !important;
+		color: #000000 !important;
+	}
+
+	aside,
+	header,
+	nav,
+	.no-print {
+		display: none !important;
+	}
+
+	main,
+	.print-container {
+		height: auto !important;
+		max-height: none !important;
+		overflow: visible !important;
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+
+	.overflow-hidden,
+	.overflow-y-auto {
+		overflow: visible !important;
+	}
+
+	.lg\:pl-60,
+	.lg\:pl-16 {
+		padding-left: 0 !important;
+	}
 }

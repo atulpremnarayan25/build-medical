@@ -9,7 +9,8 @@ export async function GET({ params, locals }: RequestEvent) {
 		}
 
 		const { id } = params;
-		const product = await productService.getProduct(id);
+		const storeId = locals.user.storeId || undefined;
+		const product = await productService.getProduct(id, storeId);
 
 		if (!product) {
 			return errorResponse('NOT_FOUND', 'Product not found', 404);
@@ -19,7 +20,7 @@ export async function GET({ params, locals }: RequestEvent) {
 			return errorResponse('FORBIDDEN', 'Cross-tenant access denied', 403);
 		}
 
-		const batches = await inventoryService.getBatchesByProduct(id);
+		const batches = await inventoryService.getBatchesByProduct(id, storeId);
 
 		// Currently, product type in types/product.ts doesn't have product_units
 		// We'll append batches (as "batches summary") to make it conform smoothly to instructions.

@@ -110,9 +110,10 @@
 			try {
 				const prodRes = await fetch(`/api/products/${productId}`);
 				if (prodRes.ok) {
-					const product = await prodRes.json();
+					const body = await prodRes.json();
+					const product = body?.data ?? body;
 					selectedProductForBatch = product;
-					if (Array.isArray(product.batches)) {
+					if (Array.isArray(product?.batches)) {
 						const foundBatch = product.batches.find((b: any) => b.id === batchId);
 						if (foundBatch) {
 							handleBatchSelect(foundBatch);
@@ -138,8 +139,8 @@
 		try {
 			const res = await fetch(`/api/products/${product.id}/batches`);
 			if (res.ok) {
-				const batches = await res.json();
-				availableBatches = batches;
+				const body = await res.json();
+				availableBatches = Array.isArray(body) ? body : body?.data || [];
 			} else {
 				availableBatches = [];
 			}
@@ -157,7 +158,7 @@
 		const batchNumber = batch.batchNo || batch.batchNumber || 'N/A';
 		const currentStock = Number(batch.quantityRemaining ?? batch.quantity ?? 0);
 		const mrp = Number(batch.mrp || 0);
-		const purchasePrice = Number(batch.purchasePrice || mrp * 0.7);
+		const purchasePrice = Number(batch.purchasePrice ?? batch.purchaseRate ?? 0);
 
 		// Check if already in list
 		const existingIndex = rows.findIndex((r) => r.batchId === batch.id);
@@ -210,6 +211,7 @@
 	}
 
 	async function submitAdjustments() {
+		if (saving) return;
 		if (rows.length === 0) {
 			errorMessage = 'Add at least one batch item to adjust.';
 			return;
@@ -274,8 +276,8 @@
 					goto('/inventory/stock-adjustments');
 				}, 1200);
 			} else {
-				const err = await res.json();
-				errorMessage = err.message || 'Failed to post stock adjustment.';
+				const err = await res.json().catch(() => ({}));
+				errorMessage = err?.error?.message || err?.message || 'Failed to post stock adjustment.';
 			}
 		} catch (err: any) {
 			console.error('Error saving adjustments:', err);

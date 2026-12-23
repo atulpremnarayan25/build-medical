@@ -8,6 +8,8 @@ import {
 	batchStockEventsTable,
 	customersTable,
 	paymentsTable,
+	returnsTable,
+	returnItemsTable,
 	storesTable,
 	usersTable
 } from '$lib/server/db/schema.js';
@@ -459,93 +461,139 @@ export class DbSaleRepository implements SaleRepository {
 	async updateStatus(id: string, status: Sale['status']): Promise<Sale> {
 		const now = new Date();
 		await pgDb.transaction(async (tx) => {
-			const existingSale = await this.getById(id);
-			if (!existingSale) return;
+			const [lockedSale] = await tx
+				.select()
+				.from(salesTable)
+				.where(eq(salesTable.id, id))
+				.for('update');
+
+			if (!lockedSale) return;
+			const previousStatus = lockedSale.status;
 
 			await tx
 				.update(salesTable)
 				.set({
 					status,
+					syncVersion: sql`${salesTable.syncVersion} + 1`,
 					updatedAt: now
 				})
 				.where(eq(salesTable.id, id));
 
-			await logSyncOutbox(tx, 'sales', id, 'update', {
+			await logSyncOutbox(
+				tx,
+				'sales',
 				id,
-				status,
-				updatedAt: now.toISOString()
-			});
+				'update',
+				{
+					id,
+					status,
+					updatedAt: now.toISOString()
+				},
+				lockedSale.storeId
+			);
 
-			// If cancelling a confirmed sale: restore batch stock & rollback customer balance
-			if (status === 'cancelled' && existingSale.status !== 'cancelled') {
-				// Void counter payment receipts tied to this cancelled sale
-				const paymentsToDelete = await tx
+			// If cancelling a confirmed sale: restore batch stock & void linked payments
+			if (status === 'cancelled' && previousStatus !== 'cancelled') {
+				const paymentsToVoid = await tx
 					.select({ id: paymentsTable.id })
 					.from(paymentsTable)
 					.where(eq(paymentsTable.relatedSaleId, id));
 
-				if (paymentsToDelete.length > 0) {
+				if (paymentsToVoid.length > 0) {
 					await tx.delete(paymentsTable).where(eq(paymentsTable.relatedSaleId, id));
-					for (const p of paymentsToDelete) {
-						await logSyncOutbox(tx, 'payments', p.id, 'delete', { id: p.id });
+					for (const p of paymentsToVoid) {
+						await logSyncOutbox(tx, 'payments', p.id, 'delete', { id: p.id }, lockedSale.storeId);
 					}
 				}
 
-				for (const item of existingSale.items) {
+				const items = await tx
+					.select()
+					.from(saleItemsTable)
+					.where(eq(saleItemsTable.saleId, id));
+
+				// Net out quantities already returned via sales_return so stock is never double-restored
+				const alreadyReturnedRows = await tx
+					.select({ batchId: returnItemsTable.batchId, quantity: returnItemsTable.quantity })
+					.from(returnItemsTable)
+					.innerJoin(returnsTable, eq(returnItemsTable.returnId, returnsTable.id))
+					.where(
+						and(
+							eq(returnsTable.originalSaleId, id),
+							eq(returnsTable.returnType, 'sales_return')
+						)
+					);
+				const returnedByBatch = new Map<string, number>();
+				for (const r of alreadyReturnedRows) {
+					returnedByBatch.set(
+						r.batchId,
+						(returnedByBatch.get(r.batchId) || 0) + Number(r.quantity || 0)
+					);
+				}
+
+				for (const item of items) {
 					if (item.batchId && item.batchId !== '00000000-0000-0000-0000-000000000000') {
-						const [batch] = await tx
-							.select()
-							.from(batchesTable)
-							.where(eq(batchesTable.id, item.batchId));
+						const alreadyReturned = returnedByBatch.get(item.batchId) || 0;
+						const soldQty = Number(item.quantity || 0);
+						const qtyToRestore = Math.max(0, soldQty - alreadyReturned);
+						returnedByBatch.set(item.batchId, Math.max(0, alreadyReturned - soldQty));
+						if (qtyToRestore <= 0) continue;
 
-						if (batch) {
-							const restoredQty = Number(batch.quantityRemaining || 0) + Number(item.quantity);
-							await tx
-								.update(batchesTable)
-								.set({
-									quantityRemaining: String(restoredQty),
-									updatedAt: now
-								})
-								.where(eq(batchesTable.id, item.batchId));
+						const [updatedBatch] = await tx
+							.update(batchesTable)
+							.set({
+								quantityRemaining: sql`${batchesTable.quantityRemaining} + ${qtyToRestore}`,
+								syncVersion: sql`${batchesTable.syncVersion} + 1`,
+								updatedAt: now
+							})
+							.where(eq(batchesTable.id, item.batchId))
+							.returning();
 
-							await logSyncOutbox(tx, 'batches', item.batchId, 'update', {
-								id: item.batchId,
-								quantityRemaining: String(restoredQty)
-							});
+						if (updatedBatch) {
+							await logSyncOutbox(
+								tx,
+								'batches',
+								item.batchId,
+								'update',
+								updatedBatch,
+								lockedSale.storeId
+							);
 
 							const eventId = uuidv4();
 							const eventValues = {
 								id: eventId,
 								batchId: item.batchId,
-								delta: String(item.quantity),
+								delta: String(qtyToRestore),
 								eventType: 'adjustment',
 								referenceId: id,
-								reason: `Sale ${existingSale.invoiceNumber} cancelled - stock restored`,
-								originNode: 'store_server',
+								reason: `Sale ${lockedSale.invoiceNumber} cancelled - stock restored`,
+								originNode: process.env.NODE_ID || 'store_server',
 								createdAt: now
 							};
 							await tx.insert(batchStockEventsTable).values(eventValues as any);
-							await logSyncOutbox(tx, 'batch_stock_events', eventId, 'insert', eventValues);
+							await logSyncOutbox(
+								tx,
+								'batch_stock_events',
+								eventId,
+								'insert',
+								eventValues,
+								lockedSale.storeId
+							);
 						}
 					}
 				}
 
-				// Statutory regulatory audit trail
-				const [saleRow] = await tx
-					.select()
-					.from(salesTable)
-					.where(eq(salesTable.id, id));
-
-				if (saleRow) {
-					await logAudit(tx, {
-						storeId: saleRow.storeId,
-						entityType: 'sale',
-						entityId: id,
-						action: 'cancel',
-						beforeValue: { status: existingSale.status, invoiceNumber: existingSale.invoiceNumber, grandTotal: existingSale.grandTotal },
-						afterValue: { status: 'cancelled' }
-					});
-				}
+				await logAudit(tx, {
+					storeId: lockedSale.storeId,
+					entityType: 'sale',
+					entityId: id,
+					action: 'cancel',
+					beforeValue: {
+						status: previousStatus,
+						invoiceNumber: lockedSale.invoiceNumber,
+						grandTotal: Number(lockedSale.totalAmount || 0)
+					},
+					afterValue: { status: 'cancelled' }
+				});
 			}
 		});
 
@@ -608,6 +656,8 @@ export class DbSaleRepository implements SaleRepository {
 
 		if (salesRows.length === 0) return [];
 
+		const saleIds = salesRows.map(({ sale }: any) => sale.id);
+
 		const allItems = await this._db
 			.select({
 				id: saleItemsTable.id,
@@ -626,14 +676,18 @@ export class DbSaleRepository implements SaleRepository {
 			})
 			.from(saleItemsTable)
 			.leftJoin(productsTable, eq(saleItemsTable.productId, productsTable.id))
-			.leftJoin(batchesTable, eq(saleItemsTable.batchId, batchesTable.id));
+			.leftJoin(batchesTable, eq(saleItemsTable.batchId, batchesTable.id))
+			.where(inArray(saleItemsTable.saleId, saleIds));
+
+		const itemsBySaleId = new Map<string, any[]>();
+		for (const item of allItems) {
+			const list = itemsBySaleId.get(item.saleId);
+			if (list) list.push(item);
+			else itemsBySaleId.set(item.saleId, [item]);
+		}
 
 		return salesRows.map(({ sale, customerName }: any) =>
-			mapSaleRow(
-				sale,
-				allItems.filter((i: any) => i.saleId === sale.id),
-				customerName
-			)
+			mapSaleRow(sale, itemsBySaleId.get(sale.id) || [], customerName)
 		);
 	}
 }

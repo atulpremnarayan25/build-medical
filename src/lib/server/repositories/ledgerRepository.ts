@@ -9,7 +9,8 @@ import {
 	returnsTable,
 	returnItemsTable
 } from '../db/schema.js';
-import { eq, ne, and, or, sql } from 'drizzle-orm';
+import { eq, ne, and, sql } from 'drizzle-orm';
+import { toPaise, paiseToRupees } from '$lib/utils/money.js';
 
 export class DbLedgerRepository implements LedgerRepository {
 	private _db;
@@ -22,22 +23,50 @@ export class DbLedgerRepository implements LedgerRepository {
 		return [];
 	}
 
-	async getByPartyId(partyId: string): Promise<LedgerEntry[]> {
+	async getByPartyId(partyId: string, storeId?: string): Promise<LedgerEntry[]> {
 		// 1. Resolve party identity (Customer vs Supplier)
+		const custConds = [eq(customersTable.id, partyId)];
+		if (storeId) custConds.push(eq(customersTable.storeId, storeId));
 		const [customer] = await this._db
 			.select()
 			.from(customersTable)
-			.where(eq(customersTable.id, partyId))
+			.where(and(...custConds))
 			.limit(1);
 
+		const suppConds = [eq(suppliersTable.id, partyId)];
+		if (storeId) suppConds.push(eq(suppliersTable.storeId, storeId));
 		const [supplier] = !customer
-			? await this._db.select().from(suppliersTable).where(eq(suppliersTable.id, partyId)).limit(1)
+			? await this._db
+					.select()
+					.from(suppliersTable)
+					.where(and(...suppConds))
+					.limit(1)
 			: [null];
 
 		const entries: LedgerEntry[] = [];
 
 		if (customer) {
 			const partyName = customer.name;
+			const openingBalPaise = toPaise(customer.openingBalance || 0);
+			if (openingBalPaise !== 0) {
+				const openDate = customer.createdAt
+					? new Date(customer.createdAt).toISOString()
+					: new Date(0).toISOString();
+				entries.push({
+					id: `opening-${customer.id}`,
+					date: openDate,
+					partyId,
+					partyName,
+					partyType: 'customer',
+					type: 'opening-balance',
+					reference: 'OPENING',
+					particulars: 'Opening Balance',
+					debit: openingBalPaise > 0 ? paiseToRupees(openingBalPaise) : 0,
+					credit: openingBalPaise < 0 ? paiseToRupees(-openingBalPaise) : 0,
+					balance: 0,
+					createdAt: openDate
+				});
+			}
 
 			// Invoices (Dr: Sale debt increases)
 			const rawSales = await this._db
@@ -109,7 +138,13 @@ export class DbLedgerRepository implements LedgerRepository {
 				.from(returnsTable)
 				.innerJoin(salesTable, eq(returnsTable.originalSaleId, salesTable.id))
 				.leftJoin(returnItemsTable, eq(returnsTable.id, returnItemsTable.returnId))
-				.where(and(eq(salesTable.customerId, partyId), eq(returnsTable.returnType, 'sales_return')))
+				.where(
+					and(
+						eq(salesTable.customerId, partyId),
+						eq(returnsTable.returnType, 'sales_return'),
+						ne(salesTable.status, 'cancelled')
+					)
+				)
 				.groupBy(
 					returnsTable.id,
 					returnsTable.createdAt,
@@ -138,6 +173,26 @@ export class DbLedgerRepository implements LedgerRepository {
 			}
 		} else if (supplier) {
 			const partyName = supplier.name;
+			const openingBalPaise = toPaise(supplier.openingBalance || 0);
+			if (openingBalPaise !== 0) {
+				const openDate = supplier.createdAt
+					? new Date(supplier.createdAt).toISOString()
+					: new Date(0).toISOString();
+				entries.push({
+					id: `opening-${supplier.id}`,
+					date: openDate,
+					partyId,
+					partyName,
+					partyType: 'supplier',
+					type: 'opening-balance',
+					reference: 'OPENING',
+					particulars: 'Opening Balance',
+					debit: openingBalPaise < 0 ? paiseToRupees(-openingBalPaise) : 0,
+					credit: openingBalPaise > 0 ? paiseToRupees(openingBalPaise) : 0,
+					balance: 0,
+					createdAt: openDate
+				});
+			}
 
 			// Inward Purchases (Cr: Supplier payable increases)
 			const rawPurchases = await this._db
@@ -213,7 +268,8 @@ export class DbLedgerRepository implements LedgerRepository {
 				.where(
 					and(
 						eq(purchasesTable.supplierId, partyId),
-						eq(returnsTable.returnType, 'purchase_return')
+						eq(returnsTable.returnType, 'purchase_return'),
+						ne(purchasesTable.status, 'cancelled')
 					)
 				)
 				.groupBy(
@@ -244,19 +300,19 @@ export class DbLedgerRepository implements LedgerRepository {
 			}
 		}
 
-		// Sort in chronological order (oldest first) to compute running balance
+		// Sort in chronological order (oldest first) to compute running balance in integer paise
 		entries.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-		let runningBalance = 0;
+		let runningPaise = 0;
 		for (const entry of entries) {
+			const debitPaise = toPaise(entry.debit || 0);
+			const creditPaise = toPaise(entry.credit || 0);
 			if (entry.partyType === 'customer') {
-				// Customer: Debit increases debt (Dr), Credit reduces debt (Cr)
-				runningBalance = Math.round((runningBalance + entry.debit - entry.credit) * 100) / 100;
+				runningPaise += debitPaise - creditPaise;
 			} else {
-				// Supplier: Credit increases payable (Cr), Debit reduces payable (Dr)
-				runningBalance = Math.round((runningBalance + entry.credit - entry.debit) * 100) / 100;
+				runningPaise += creditPaise - debitPaise;
 			}
-			entry.balance = runningBalance;
+			entry.balance = paiseToRupees(runningPaise);
 		}
 
 		return entries;

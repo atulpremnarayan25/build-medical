@@ -182,7 +182,7 @@
 					<tr
 						class="group h-[28px] max-h-[28px] cursor-pointer transition-colors
 							{isSelected
-							? 'ring-primary/20 bg-accent-light/50 font-medium ring-1 ring-inset'
+							? 'ring-accent/20 bg-accent-light/50 font-medium ring-1 ring-inset'
 							: 'hover:bg-surface-hover/70'}
 							{isStockShortage ? 'bg-danger-light/25' : ''}"
 						onclick={() => (activeIndex = index)}
@@ -262,7 +262,7 @@
 									>+{item.freeQuantity}</span
 								>
 							{:else if item.schemeApplied}
-								<span class="bg-primary/10 py-0.2 text-primary rounded px-1 text-[10px]"
+								<span class="bg-accent-light py-0.2 text-accent rounded px-1 text-[10px]"
 									>{item.schemeApplied}</span
 								>
 							{:else}

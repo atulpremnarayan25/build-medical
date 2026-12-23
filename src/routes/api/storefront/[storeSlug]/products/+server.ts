@@ -1,7 +1,7 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
 import { storesTable, productsTable, batchesTable, productUnitsTable } from '$lib/server/db/schema.js';
-import { eq, and, sql, ilike, or, gte } from 'drizzle-orm';
+import { eq, and, sql, ilike, or, gte, inArray } from 'drizzle-orm';
 import { jsonResponse, errorResponse } from '$lib/server/apiUtils.js';
 
 export const GET: RequestHandler = async ({ params, url }) => {
@@ -23,7 +23,8 @@ export const GET: RequestHandler = async ({ params, url }) => {
 
 	const conditions = [
 		eq(productsTable.storeId, store.id),
-		eq(productsTable.isActive, true)
+		eq(productsTable.isActive, true),
+		eq(productsTable.isDeleted, false)
 	];
 
 	if (category) {
@@ -63,18 +64,20 @@ export const GET: RequestHandler = async ({ params, url }) => {
 	}
 
 	const productIds = products.map((p) => p.id);
-	const today = new Date().toISOString().split('T')[0];
+	const d = new Date();
+	const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-	// Aggregate non-expired batch stock per product
+	// Aggregate non-expired batch stock per product (strictly > today per FEFO rules)
 	const stockRows = await db
 		.select({
 			productId: batchesTable.productId,
-			totalRemaining: sql<string>`coalesce(sum(case when ${batchesTable.expiryDate} >= ${today} then cast(${batchesTable.quantityRemaining} as numeric) else 0 end), 0)`
+			totalRemaining: sql<string>`coalesce(sum(case when ${batchesTable.expiryDate} > ${today} then cast(${batchesTable.quantityRemaining} as numeric) else 0 end), 0)`
 		})
 		.from(batchesTable)
 		.where(
 			and(
-				sql`${batchesTable.productId} in ${productIds}`,
+				inArray(batchesTable.productId, productIds),
+				eq(batchesTable.isDeleted, false),
 				gte(batchesTable.quantityRemaining, '0')
 			)
 		)

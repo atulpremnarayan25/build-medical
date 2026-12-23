@@ -16,39 +16,68 @@ export class DbCustomerRepository implements CustomerRepository {
 
 	private _balanceSql() {
 		return sql<string>`(
-			COALESCE((SELECT SUM(CAST(total_amount AS NUMERIC)) FROM sales WHERE sales.customer_id = customers.id AND sales.status != 'cancelled'), 0)
+			COALESCE(CAST(customers.opening_balance AS NUMERIC), 0)
+			+ COALESCE((SELECT SUM(CAST(total_amount AS NUMERIC)) FROM sales WHERE sales.customer_id = customers.id AND sales.status != 'cancelled'), 0)
 			- COALESCE((SELECT SUM(CAST(amount AS NUMERIC)) FROM payments WHERE payments.customer_id = customers.id AND payments.direction = 'customer_payment'), 0)
 			- COALESCE((
 				SELECT SUM(CAST(ri.line_amount AS NUMERIC))
 				FROM returns r
 				JOIN return_items ri ON r.id = ri.return_id
 				JOIN sales s ON r.original_sale_id = s.id
-				WHERE s.customer_id = customers.id AND r.return_type = 'sales_return'
+				WHERE s.customer_id = customers.id AND r.return_type = 'sales_return' AND s.status != 'cancelled'
 			), 0)
 		)`;
 	}
 
+	private _selectFields() {
+		return {
+			id: customersTable.id,
+			storeId: customersTable.storeId,
+			name: customersTable.name,
+			code: customersTable.code,
+			contactPhone: customersTable.contactPhone,
+			telephone: customersTable.telephone,
+			mobileSms: customersTable.mobileSms,
+			address: customersTable.address,
+			city: customersTable.city,
+			pinCode: customersTable.pinCode,
+			gstin: customersTable.gstin,
+			stateCode: customersTable.stateCode,
+			stateName: customersTable.stateName,
+			panNo: customersTable.panNo,
+			drugLicenseNo1: customersTable.drugLicenseNo1,
+			drugLicenseNo2: customersTable.drugLicenseNo2,
+			drugLicenseExpiry: customersTable.drugLicenseExpiry,
+			fssaiLicenseNo: customersTable.fssaiLicenseNo,
+			isComposite: customersTable.isComposite,
+			billSeries: customersTable.billSeries,
+			salesRep: customersTable.salesRep,
+			customerType: customersTable.customerType,
+			creditLimit: customersTable.creditLimit,
+			creditDays: customersTable.creditDays,
+			openingBalance: customersTable.openingBalance,
+			defaultAddAmount: customersTable.defaultAddAmount,
+			defaultAddDetail: customersTable.defaultAddDetail,
+			defaultLessAmount: customersTable.defaultLessAmount,
+			defaultLessDetail: customersTable.defaultLessDetail,
+			contactPerson: customersTable.contactPerson,
+			remarks: customersTable.remarks,
+			isActive: customersTable.isActive,
+			isDeleted: customersTable.isDeleted,
+			createdAt: customersTable.createdAt,
+			updatedAt: customersTable.updatedAt,
+			outstandingBalance: this._balanceSql()
+		};
+	}
+
 	async getAll(storeId?: string): Promise<Customer[]> {
-		const conditions = [eq(customersTable.isActive, true)];
+		const conditions = [eq(customersTable.isActive, true), eq(customersTable.isDeleted, false)];
 		if (storeId) {
 			conditions.push(eq(customersTable.storeId, storeId));
 		}
 
 		const rows = await this._db
-			.select({
-				id: customersTable.id,
-				storeId: customersTable.storeId,
-				name: customersTable.name,
-				contactPhone: customersTable.contactPhone,
-				address: customersTable.address,
-				gstin: customersTable.gstin,
-				customerType: customersTable.customerType,
-				creditLimit: customersTable.creditLimit,
-				isActive: customersTable.isActive,
-				createdAt: customersTable.createdAt,
-				updatedAt: customersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(customersTable)
 			.where(and(...conditions));
 
@@ -59,26 +88,13 @@ export class DbCustomerRepository implements CustomerRepository {
 	}
 
 	async getById(id: string, storeId?: string): Promise<Customer | null> {
-		const conditions = [eq(customersTable.id, id)];
+		const conditions = [eq(customersTable.id, id), eq(customersTable.isDeleted, false)];
 		if (storeId) {
 			conditions.push(eq(customersTable.storeId, storeId));
 		}
 
 		const rows = await this._db
-			.select({
-				id: customersTable.id,
-				storeId: customersTable.storeId,
-				name: customersTable.name,
-				contactPhone: customersTable.contactPhone,
-				address: customersTable.address,
-				gstin: customersTable.gstin,
-				customerType: customersTable.customerType,
-				creditLimit: customersTable.creditLimit,
-				isActive: customersTable.isActive,
-				createdAt: customersTable.createdAt,
-				updatedAt: customersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(customersTable)
 			.where(and(...conditions))
 			.limit(1);
@@ -229,6 +245,7 @@ export class DbCustomerRepository implements CustomerRepository {
 		const search = `%${query}%`;
 		const conditions = [
 			eq(customersTable.isActive, true),
+			eq(customersTable.isDeleted, false),
 			or(
 				ilike(customersTable.name, search),
 				ilike(customersTable.contactPhone, search),
@@ -240,20 +257,7 @@ export class DbCustomerRepository implements CustomerRepository {
 			conditions.push(eq(customersTable.storeId, storeId));
 		}
 		const rows = await this._db
-			.select({
-				id: customersTable.id,
-				storeId: customersTable.storeId,
-				name: customersTable.name,
-				contactPhone: customersTable.contactPhone,
-				address: customersTable.address,
-				gstin: customersTable.gstin,
-				customerType: customersTable.customerType,
-				creditLimit: customersTable.creditLimit,
-				isActive: customersTable.isActive,
-				createdAt: customersTable.createdAt,
-				updatedAt: customersTable.updatedAt,
-				outstandingBalance: this._balanceSql()
-			})
+			.select(this._selectFields())
 			.from(customersTable)
 			.where(and(...conditions));
 		return rows.map((r: any) => ({

@@ -9,14 +9,14 @@ let theme: Theme = $state('light');
 let sidebarCollapsed: boolean = $state(false);
 let sidebarOpen: boolean = $state(false); // for mobile overlay
 
-// Initialize theme from localStorage on client
+// Initialize theme from localStorage on client (matches app.html inline script to prevent FOUC)
 if (browser) {
 	try {
 		const savedTheme = localStorage.getItem('theme') as Theme | null;
 		const initialTheme: Theme =
 			savedTheme === 'dark' || savedTheme === 'light' || savedTheme === 'system'
 				? savedTheme
-				: 'light';
+				: 'system';
 		theme = initialTheme;
 		applyTheme(initialTheme);
 	} catch {

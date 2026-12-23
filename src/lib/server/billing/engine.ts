@@ -98,6 +98,9 @@ async function loadContext(
 	let store: Store | undefined;
 	if (storeId) {
 		const [s] = await tx.select().from(storesTable).where(eq(storesTable.id, storeId)).limit(1);
+		if (!s) {
+			throw new BillingError('NOT_FOUND', `Store ${storeId} not found`, 404);
+		}
 		store = s;
 	}
 	if (!store) {
@@ -114,7 +117,14 @@ async function loadContext(
 	const products = await tx
 		.select()
 		.from(productsTable)
-		.where(and(inArray(productsTable.id, productIds), eq(productsTable.storeId, store.id)));
+		.where(
+			and(
+				inArray(productsTable.id, productIds),
+				eq(productsTable.storeId, store.id),
+				eq(productsTable.isDeleted, false),
+				eq(productsTable.isActive, true)
+			)
+		);
 	const productById = new Map(products.map((p) => [p.id, p]));
 	for (const pid of productIds) {
 		if (!productById.has(pid)) throw new BillingError('NOT_FOUND', `Product ${pid} not found`, 404);
@@ -123,7 +133,9 @@ async function loadContext(
 	const unitRows = await tx
 		.select()
 		.from(productUnitsTable)
-		.where(inArray(productUnitsTable.productId, productIds));
+		.where(
+			and(inArray(productUnitsTable.productId, productIds), eq(productUnitsTable.isDeleted, false))
+		);
 	const unitsById = new Map<string, UnitEntry>();
 	const baseUnitByProduct = new Map<string, UnitEntry>();
 	for (const u of unitRows) {
@@ -134,6 +146,22 @@ async function loadContext(
 
 	for (const p of products) {
 		if (!baseUnitByProduct.has(p.id)) {
+			if (!lockBatches) {
+				// Read-only quote: synthesize an ephemeral base unit instead of mutating the DB
+				const virtualUnit = {
+					id: `virtual-base-${p.id}`,
+					productId: p.id,
+					unitName: p.baseUnit || 'Unit',
+					conversionToBase: '1',
+					retailPrice: p.sellingRate || p.mrp || '0',
+					wholesalePrice: p.sellingRate || p.mrp || '0',
+					isBaseUnit: true
+				} as ProductUnit;
+				const entry = { unit: virtualUnit, conversion: 1 };
+				baseUnitByProduct.set(p.id, entry);
+				unitsById.set(virtualUnit.id, entry);
+				continue;
+			}
 			const [inserted] = await tx
 				.insert(productUnitsTable)
 				.values({
@@ -145,6 +173,7 @@ async function loadContext(
 					isBaseUnit: true
 				})
 				.returning();
+			await logSyncOutbox(tx, 'product_units', inserted.id, 'insert', inserted, store.id);
 			const entry = { unit: inserted, conversion: 1 };
 			baseUnitByProduct.set(p.id, entry);
 			unitsById.set(inserted.id, entry);
@@ -155,7 +184,11 @@ async function loadContext(
 		.select()
 		.from(batchesTable)
 		.where(
-			and(inArray(batchesTable.productId, productIds), gt(batchesTable.quantityRemaining, '0'))
+			and(
+				inArray(batchesTable.productId, productIds),
+				eq(batchesTable.isDeleted, false),
+				gt(batchesTable.quantityRemaining, '0')
+			)
 		)
 		.orderBy(asc(batchesTable.expiryDate), asc(batchesTable.id));
 	const batchRows = await (lockBatches ? baseQuery.for('update') : baseQuery);
@@ -241,6 +274,16 @@ function prepareLines(
 	allowExpiredOverride: boolean
 ): PreparedLine[] {
 	const lines: PreparedLine[] = [];
+	// Track remaining stock per product across lines so duplicate productId rows
+	// in the same bill cannot double-allocate the same batch.
+	const remainingPoolByProduct = new Map<string, FefoBatch[]>();
+	for (const [pid, list] of ctx.batchesByProduct.entries()) {
+		remainingPoolByProduct.set(
+			pid,
+			list.map((b) => ({ ...b }))
+		);
+	}
+
 	for (const line of input.items) {
 		const product = ctx.productById.get(line.productId)!;
 
@@ -263,7 +306,7 @@ function prepareLines(
 			throw new BillingError('INVALID_QUANTITY', 'Quantity must be a positive number');
 		}
 
-		const candidates = ctx.batchesByProduct.get(line.productId) ?? [];
+		const candidates = remainingPoolByProduct.get(line.productId) ?? [];
 		let fefo;
 		try {
 			fefo = allocateFefo(baseNeeded, candidates, {
@@ -275,15 +318,33 @@ function prepareLines(
 			mapAllocationError(e, candidates, today, allowExpiredOverride);
 		}
 
+		// Deduct allocated quantities from the in-memory pool for subsequent lines
+		for (const alloc of fefo.allocations) {
+			const batch = candidates.find((b) => b.id === alloc.batchId);
+			if (batch) batch.quantityRemaining -= alloc.quantityBaseUnits;
+		}
+
+		if (line.rateRupees !== undefined && (!Number.isFinite(line.rateRupees) || line.rateRupees < 0)) {
+			throw new BillingError('INVALID_RATE', 'Rate must be a non-negative finite number');
+		}
+		if (
+			line.discountRupees !== undefined &&
+			(!Number.isFinite(line.discountRupees) || line.discountRupees < 0)
+		) {
+			throw new BillingError('INVALID_DISCOUNT', 'Discount must be a non-negative finite number');
+		}
+
 		const ratePaise =
 			line.rateRupees !== undefined
 				? toPaise(line.rateRupees)
 				: listPricePaise(unit, input.saleType);
-		const discountPaise =
+		const grossPaise = Math.round(ratePaise * line.quantity);
+		const rawDiscountPaise =
 			line.discountRupees !== undefined && line.discountRupees > 0
 				? toPaise(line.discountRupees)
 				: 0;
-		const taxablePaise = Math.max(ratePaise * line.quantity - discountPaise, 0);
+		const discountPaise = Math.min(rawDiscountPaise, grossPaise);
+		const taxablePaise = grossPaise - discountPaise;
 		const gst = computeLineGst(taxablePaise, product.gstRate, input.interState === true);
 
 		lines.push({
@@ -306,7 +367,7 @@ function prepareLines(
 }
 
 function aggregateTotals(lines: PreparedLine[]) {
-	const subtotal = lines.reduce((s, l) => s + l.ratePaise * l.input.quantity, 0);
+	const subtotal = lines.reduce((s, l) => s + Math.round(l.ratePaise * l.input.quantity), 0);
 	const discount = lines.reduce((s, l) => s + l.discountPaise, 0);
 	const taxableTotal = lines.reduce((s, l) => s + l.gst.taxablePaise, 0);
 	const gstTotal = lines.reduce((s, l) => s + l.gst.totalGstPaise, 0);
@@ -380,7 +441,15 @@ export async function quoteSale(
 // ---------- Finalize ----------
 
 async function nextInvoiceNumber(tx: Executor, storeId: string, prefix?: string | null): Promise<string> {
-	const existing = await tx
+	// Ensure row exists atomically to avoid unique-constraint race on first bill
+	await tx
+		.insert(invoiceSequencesTable)
+		.values({ storeId, nodeId: NODE_ID, rangeStart: 1, rangeEnd: 1_000_000, nextValue: 1 })
+		.onConflictDoNothing({
+			target: [invoiceSequencesTable.storeId, invoiceSequencesTable.nodeId]
+		});
+
+	const [seq] = await tx
 		.select()
 		.from(invoiceSequencesTable)
 		.where(
@@ -388,28 +457,21 @@ async function nextInvoiceNumber(tx: Executor, storeId: string, prefix?: string 
 		)
 		.for('update');
 
-	let value: number;
-	if (existing.length === 0) {
-		const [created] = await tx
-			.insert(invoiceSequencesTable)
-			.values({ storeId, nodeId: NODE_ID, rangeStart: 1, rangeEnd: 1_000_000, nextValue: 2 })
-			.returning();
-		value = created.rangeStart; // first issued number is range start
-	} else {
-		const seq = existing[0];
-		if (seq.nextValue > seq.rangeEnd) {
-			throw new BillingError(
-				'INVOICE_NUMBER_EXHAUSTED',
-				'Invoice number block exhausted; reconnect to the store server to continue billing',
-				409
-			);
-		}
-		await tx
-			.update(invoiceSequencesTable)
-			.set({ nextValue: seq.nextValue + 1 })
-			.where(eq(invoiceSequencesTable.id, seq.id));
-		value = seq.nextValue;
+	if (!seq) {
+		throw new BillingError('INVOICE_SEQ_ERROR', 'Failed to allocate invoice sequence', 500);
 	}
+	if (seq.nextValue > seq.rangeEnd) {
+		throw new BillingError(
+			'INVOICE_NUMBER_EXHAUSTED',
+			'Invoice number block exhausted; reconnect to the store server to continue billing',
+			409
+		);
+	}
+	await tx
+		.update(invoiceSequencesTable)
+		.set({ nextValue: seq.nextValue + 1 })
+		.where(eq(invoiceSequencesTable.id, seq.id));
+	const value = seq.nextValue;
 	const pfx = prefix || 'INV';
 	return `${pfx}-${String(value).padStart(6, '0')}`;
 }
@@ -499,7 +561,13 @@ export async function finalizeSale(
 			const [customer] = await tx
 				.select()
 				.from(customersTable)
-				.where(and(eq(customersTable.id, input.customerId), eq(customersTable.storeId, ctx.store.id)))
+				.where(
+					and(
+						eq(customersTable.id, input.customerId),
+						eq(customersTable.storeId, ctx.store.id),
+						eq(customersTable.isDeleted, false)
+					)
+				)
 				.limit(1);
 			if (!customer)
 				throw new BillingError('NOT_FOUND', `Customer ${input.customerId} not found`, 404);
@@ -581,14 +649,14 @@ export async function finalizeSale(
 						batchId: alloc.batchId,
 						unitId: line.unitId,
 						quantity: String(alloc.quantityBaseUnits),
-						rate: fromPaise(Math.floor(line.ratePaise / line.conversion)), // effective per-base-unit rate
+						rate: fromPaise(Math.round(line.ratePaise / line.conversion)), // effective per-base-unit rate
 						gstRate: line.gstRate,
 						lineTotal: fromPaise(share + gstShare),
 						schemeApplied: null
 					})
 					.returning();
 
-				await logSyncOutbox(tx, 'sale_items', saleItem.id, 'insert', saleItem);
+				await logSyncOutbox(tx, 'sale_items', saleItem.id, 'insert', saleItem, ctx.store.id);
 
 				itemPayloads.push({
 					productId: line.productId,
@@ -630,7 +698,7 @@ export async function finalizeSale(
 					);
 				}
 
-				await logSyncOutbox(tx, 'batches', updated[0].id, 'update', updated[0]);
+				await logSyncOutbox(tx, 'batches', updated[0].id, 'update', updated[0], ctx.store.id);
 
 				const [stockEvent] = await tx
 					.insert(batchStockEventsTable)
@@ -643,7 +711,14 @@ export async function finalizeSale(
 					})
 					.returning();
 
-				await logSyncOutbox(tx, 'batch_stock_events', stockEvent.id, 'insert', stockEvent);
+				await logSyncOutbox(
+					tx,
+					'batch_stock_events',
+					stockEvent.id,
+					'insert',
+					stockEvent,
+					ctx.store.id
+				);
 			}
 		}
 

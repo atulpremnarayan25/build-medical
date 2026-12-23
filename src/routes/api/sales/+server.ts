@@ -63,11 +63,6 @@ function isLegacyPayload(items: Record<string, unknown>[]): boolean {
 	return items.some((i) => typeof i.productId === 'string' && !UUID_RE.test(i.productId));
 }
 
-async function finalizeLegacy(body: Record<string, unknown>, userId: string) {
-	const data = { ...body, createdBy: userId };
-	return json(await salesService.createSale(data as never));
-}
-
 /**
  * POST /api/sales — spec §4: finalize the bill. Server-authoritative FEFO,
  * GST and invoice numbering; transactional stock deduction via batch_stock_events.
@@ -94,7 +89,11 @@ export async function POST(event: RequestEvent) {
 		return errorResponse('BAD_REQUEST', 'Sale has no items', 400);
 	}
 	if (isLegacyPayload(rawItems)) {
-		return finalizeLegacy(body, event.locals.user.id);
+		return errorResponse(
+			'INVALID_PRODUCT_ID',
+			'Every line item must reference a valid product UUID',
+			400
+		);
 	}
 
 	// Legacy UI uses customerId='walk-in' for anonymous sales; spec wants null.

@@ -45,13 +45,24 @@
 		interactive:
 			'bg-surface border border-border rounded-xl shadow-xs hover:border-accent hover:shadow-sm pressable cursor-pointer'
 	};
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (!onclick) return;
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			onclick(e as unknown as MouseEvent);
+		}
+	}
 </script>
 
 {#if variant === 'double-bezel'}
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div
 		class="{variantClasses[variant]} {className}"
 		role={onclick ? 'button' : undefined}
+		tabindex={onclick ? 0 : undefined}
 		{onclick}
+		onkeydown={onclick ? handleKeydown : undefined}
 	>
 		<div class="bezel-inner {paddingClasses[padding]}">
 			{#if title || header || badge}
@@ -90,6 +101,7 @@
 		role={onclick ? 'button' : undefined}
 		tabindex={onclick ? 0 : undefined}
 		{onclick}
+		onkeydown={onclick ? handleKeydown : undefined}
 	>
 		{#if title || header || badge}
 			<div class="mb-3.5 flex items-start justify-between gap-3 border-b border-border/50 pb-3">

@@ -3,8 +3,11 @@ import type { Actions, PageServerLoad } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
 import { db } from '$lib/server/db/index.js';
 import { usersTable } from '$lib/server/db/schema.js';
-import { createSession, verifyPassword } from '$lib/server/auth/index.js';
+import { createSession, verifyPassword, purgeExpiredSessions } from '$lib/server/auth/index.js';
 import { eq } from 'drizzle-orm';
+
+// Precomputed dummy bcrypt hash so missing/inactive accounts take comparable time
+const DUMMY_PASSWORD_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8u1q2M8X9J2J8h8b1s7r9l3p4q5r6e';
 
 interface RateLimitRecord {
 	count: number;
@@ -55,7 +58,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies }) => {
+	default: async ({ request, cookies, getClientAddress, url }) => {
 		const data = await request.formData();
 		const username = data.get('username');
 		const password = data.get('password');
@@ -64,7 +67,12 @@ export const actions: Actions = {
 			return fail(400, { error: 'Invalid username or password' });
 		}
 
-		const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+		let clientIp = 'local';
+		try {
+			clientIp = getClientAddress();
+		} catch {
+			clientIp = 'local';
+		}
 		const rateLimitKey = `${clientIp}:${username.trim().toLowerCase()}`;
 
 		if (isRateLimited(rateLimitKey)) {
@@ -81,6 +89,7 @@ export const actions: Actions = {
 		const user = users[0];
 
 		if (!user || !user.isActive) {
+			await verifyPassword(password, DUMMY_PASSWORD_HASH).catch(() => false);
 			recordFailure(rateLimitKey);
 			return fail(400, { error: 'Invalid username or password' });
 		}
@@ -92,14 +101,20 @@ export const actions: Actions = {
 		}
 
 		resetFailure(rateLimitKey);
+		await purgeExpiredSessions().catch(() => {});
 
 		const sessionId = await createSession(user.id);
+
+		const isSecure =
+			url.protocol === 'https:' ||
+			request.headers.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
+			process.env.COOKIE_SECURE === 'true';
 
 		cookies.set('sessionId', sessionId, {
 			path: '/',
 			httpOnly: true,
 			sameSite: 'lax',
-			secure: !dev,
+			secure: isSecure,
 			maxAge: 60 * 60 * 24 * 7 // 7 days
 		});
 

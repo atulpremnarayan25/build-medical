@@ -41,13 +41,14 @@
 	let currentPage = $state(1);
 	const itemsPerPage = 15;
 
-	// Computed KPIs
-	let totalSalesAmount = $derived(sales.reduce((acc, s) => acc + (s.grandTotal || 0), 0));
-	let totalPaidAmount = $derived(sales.reduce((acc, s) => acc + (s.paidAmount || 0), 0));
-	let totalPendingAmount = $derived(sales.reduce((acc, s) => acc + (s.dueAmount || 0), 0));
-	let h1SalesCount = $derived(sales.filter((s) => s.notes && s.notes.includes('H1')).length);
+	// Computed KPIs (exclude cancelled invoices from monetary totals)
+	let activeSales = $derived(sales.filter((s) => (s as any).status !== 'cancelled'));
+	let totalSalesAmount = $derived(activeSales.reduce((acc, s) => acc + (s.grandTotal || 0), 0));
+	let totalPaidAmount = $derived(activeSales.reduce((acc, s) => acc + (s.paidAmount || 0), 0));
+	let totalPendingAmount = $derived(activeSales.reduce((acc, s) => acc + (s.dueAmount || 0), 0));
+	let h1SalesCount = $derived(activeSales.filter((s) => s.notes && s.notes.includes('H1')).length);
 	let onlineOrdersCount = $derived(
-		sales.filter(
+		activeSales.filter(
 			(s) =>
 				(s as any).status === 'online_pending' ||
 				(s.notes && s.notes.includes('[Online Storefront Order]'))
@@ -60,8 +61,8 @@
 			const query = searchQuery.toLowerCase();
 			list = list.filter(
 				(s) =>
-					s.invoiceNumber.toLowerCase().includes(query) ||
-					s.customerName.toLowerCase().includes(query) ||
+					(s.invoiceNumber || '').toLowerCase().includes(query) ||
+					(s.customerName || '').toLowerCase().includes(query) ||
 					(s.notes && s.notes.toLowerCase().includes(query))
 			);
 		}

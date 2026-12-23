@@ -41,9 +41,9 @@ export async function GET(event: RequestEvent) {
 		.where(eq(storesTable.id, storeId))
 		.limit(1);
 
-	const storeGstin = store?.gstin?.trim() || '29ABCDE1234F1Z5';
-	const storeStateCode = storeGstin.slice(0, 2) || '29';
-	const defaultPos = `${storeStateCode}-Local State`;
+	const storeGstin = store?.gstin?.trim() || '';
+	const storeStateCode = storeGstin.length >= 2 ? storeGstin.slice(0, 2) : '';
+	const defaultPos = storeStateCode ? `${storeStateCode}-Local State` : 'Local State';
 
 	// Date filters for sales
 	const salesDateFilters = [];
@@ -191,12 +191,27 @@ export async function GET(event: RequestEvent) {
 		}
 	>();
 
-	for (const sale of sales) {
-		const hasValidGstin = Boolean(sale.customerGstin && sale.customerGstin.trim().length >= 5);
+	// B2B Slabs aggregation map (per line item so mixed-rate B2B invoices never collapse to maxRate)
+	const b2bSlabsMap = new Map<
+		number,
+		{ taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; totalPaise: number }
+	>();
+	for (const rate of [0, 5, 12, 18]) {
+		b2bSlabsMap.set(rate, {
+			taxablePaise: 0,
+			cgstPaise: 0,
+			sgstPaise: 0,
+			igstPaise: 0,
+			totalPaise: 0
+		});
+	}
 
-		const invTaxablePaise = toPaise(sale.subtotal);
+	for (const sale of sales) {
+		const hasValidGstin = Boolean(sale.customerGstin && sale.customerGstin.trim().length === 15);
+
 		const invGstPaise = toPaise(sale.gstAmount);
 		const invTotalPaise = toPaise(sale.totalAmount);
+		const invTaxablePaise = Math.max(0, invTotalPaise - invGstPaise);
 
 		const items = itemsBySaleId.get(sale.id) || [];
 
@@ -246,6 +261,37 @@ export async function GET(event: RequestEvent) {
 			b2bIgstPaise += invIgst;
 			b2bGstPaise += invGstPaise;
 			b2bTotalPaise += invTotalPaise;
+
+			// Aggregate B2B tax slabs accurately per line item
+			if (items.length > 0) {
+				for (const it of items) {
+					const r = Number(it.gstRate || 0);
+					const lineTotalPaise = toPaise(it.lineTotal || 0);
+					const lineTaxablePaise = Math.round((lineTotalPaise * 100) / (100 + r));
+					const lineGstPaise = lineTotalPaise - lineTaxablePaise;
+					const cgst = isInterState ? 0 : Math.floor(lineGstPaise / 2);
+					const sgst = isInterState ? 0 : lineGstPaise - cgst;
+					const igst = isInterState ? lineGstPaise : 0;
+
+					let slab = b2bSlabsMap.get(r);
+					if (!slab) {
+						slab = { taxablePaise: 0, cgstPaise: 0, sgstPaise: 0, igstPaise: 0, totalPaise: 0 };
+						b2bSlabsMap.set(r, slab);
+					}
+					slab.taxablePaise += lineTaxablePaise;
+					slab.cgstPaise += cgst;
+					slab.sgstPaise += sgst;
+					slab.igstPaise += igst;
+					slab.totalPaise += lineTotalPaise;
+				}
+			} else {
+				const slab = b2bSlabsMap.get(maxRate) || b2bSlabsMap.get(12)!;
+				slab.taxablePaise += invTaxablePaise;
+				slab.cgstPaise += invCgst;
+				slab.sgstPaise += invSgst;
+				slab.igstPaise += invIgst;
+				slab.totalPaise += invTotalPaise;
+			}
 		} else {
 			// B2C INVOICE
 			b2cInvoiceCount++;
@@ -450,28 +496,20 @@ export async function GET(event: RequestEvent) {
 			totalAmount: paiseToRupees(data.totalPaise)
 		}));
 
-	// Overall sales slabs breakdown for quick overview
-	const overallSalesSlabs = [0, 5, 12, 18].map((rate) => {
-		const b2cSlab = b2cSlabs.find((s) => s.gstRate === rate);
-		const b2bTaxable = b2bInvoices
-			.filter((inv) => inv.rate === rate)
-			.reduce((s, i) => s + i.taxableAmount, 0);
-		const b2bCgst = b2bInvoices
-			.filter((inv) => inv.rate === rate)
-			.reduce((s, i) => s + i.cgstAmount, 0);
-		const b2bSgst = b2bInvoices
-			.filter((inv) => inv.rate === rate)
-			.reduce((s, i) => s + i.sgstAmount, 0);
-		const b2bTotal = b2bInvoices
-			.filter((inv) => inv.rate === rate)
-			.reduce((s, i) => s + i.totalAmount, 0);
-
+	// Overall sales slabs breakdown computed from per-item B2B + B2C integer paise maps
+	const allSlabRates = [...new Set([...b2cSlabsMap.keys(), ...b2bSlabsMap.keys()])].sort(
+		(a, b) => a - b
+	);
+	const overallSalesSlabs = allSlabRates.map((rate) => {
+		const b2cSlab = b2cSlabsMap.get(rate);
+		const b2bSlab = b2bSlabsMap.get(rate);
 		return {
 			gstRate: rate,
-			taxableAmount: Number(((b2cSlab?.taxableAmount || 0) + b2bTaxable).toFixed(2)),
-			cgstAmount: Number(((b2cSlab?.cgstAmount || 0) + b2bCgst).toFixed(2)),
-			sgstAmount: Number(((b2cSlab?.sgstAmount || 0) + b2bSgst).toFixed(2)),
-			totalAmount: Number(((b2cSlab?.totalAmount || 0) + b2bTotal).toFixed(2))
+			taxableAmount: paiseToRupees((b2cSlab?.taxablePaise || 0) + (b2bSlab?.taxablePaise || 0)),
+			cgstAmount: paiseToRupees((b2cSlab?.cgstPaise || 0) + (b2bSlab?.cgstPaise || 0)),
+			sgstAmount: paiseToRupees((b2cSlab?.sgstPaise || 0) + (b2bSlab?.sgstPaise || 0)),
+			igstAmount: paiseToRupees(b2bSlab?.igstPaise || 0),
+			totalAmount: paiseToRupees((b2cSlab?.totalPaise || 0) + (b2bSlab?.totalPaise || 0))
 		};
 	});
 
@@ -497,9 +535,11 @@ export async function GET(event: RequestEvent) {
 			originalSaleId: returnsTable.originalSaleId,
 			originalPurchaseId: returnsTable.originalPurchaseId,
 			saleInvoiceNumber: salesTable.invoiceNumber,
+			saleStatus: salesTable.status,
 			customerName: customersTable.name,
 			customerGstin: customersTable.gstin,
 			purchaseInvoiceRef: purchasesTable.supplierInvoiceRef,
+			purchaseStatus: purchasesTable.status,
 			supplierName: suppliersTable.name,
 			supplierGstin: suppliersTable.gstin
 		})
@@ -521,9 +561,15 @@ export async function GET(event: RequestEvent) {
 		)
 		.orderBy(desc(returnsTable.createdAt));
 
+	const activeReturns = rawReturns.filter(
+		(r) =>
+			(r.returnType === 'sales_return' ? r.saleStatus !== 'cancelled' : true) &&
+			(r.returnType === 'purchase_return' ? r.purchaseStatus !== 'cancelled' : true)
+	);
+
 	let returnItems: any[] = [];
-	if (rawReturns.length > 0) {
-		const returnIds = rawReturns.map((r) => r.id);
+	if (activeReturns.length > 0) {
+		const returnIds = activeReturns.map((r) => r.id);
 		returnItems = await db
 			.select({
 				id: returnItemsTable.id,
@@ -566,7 +612,7 @@ export async function GET(event: RequestEvent) {
 	let dnGstPaise = 0;
 	let dnTotalPaise = 0;
 
-	for (const rtn of rawReturns) {
+	for (const rtn of activeReturns) {
 		const items = itemsByReturnId.get(rtn.id) || [];
 		let rtnTotalPaise = 0;
 		let rtnTaxablePaise = 0;
@@ -575,7 +621,7 @@ export async function GET(event: RequestEvent) {
 		let rtnIgstPaise = 0;
 
 		if (rtn.returnType === 'sales_return') {
-			const hasValidGstin = Boolean(rtn.customerGstin && rtn.customerGstin.trim().length >= 5);
+			const hasValidGstin = Boolean(rtn.customerGstin && rtn.customerGstin.trim().length === 15);
 			const isInterState = hasValidGstin && rtn.customerGstin!.trim().slice(0, 2) !== storeStateCode;
 
 			for (const it of items) {

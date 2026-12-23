@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { errorResponse, jsonResponse } from '$lib/server/apiUtils.js';
-import { processReturn } from '$lib/server/billing/returns.js';
+import { processReturn, ReturnError } from '$lib/server/billing/returns.js';
 import { db } from '$lib/server/db/index.js';
 import {
 	returnsTable,
@@ -143,6 +143,9 @@ export async function POST(event: RequestEvent) {
 		const newReturn = await processReturn(body, storeId, event.locals.user.id);
 		return jsonResponse(newReturn, 201);
 	} catch (err: any) {
+		if (err instanceof ReturnError) {
+			return errorResponse(err.code, err.message, err.status);
+		}
 		return errorResponse('INTERNAL_ERROR', err.message || 'Failed to process return', 500);
 	}
 }

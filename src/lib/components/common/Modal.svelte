@@ -34,9 +34,34 @@
 		onclose?.();
 	}
 
-	function handleKeydown(e: KeyboardEvent) {
+	function isTopmostModal(): boolean {
+		if (!dialogEl) return false;
+		const modals = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+		const topModal = modals[modals.length - 1];
+		return Boolean(topModal && topModal.contains(dialogEl));
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (!open || !isTopmostModal()) return;
 		if (e.key === 'Escape') {
+			e.preventDefault();
 			handleClose();
+			return;
+		}
+		if (e.key === 'Tab' && dialogEl) {
+			const focusable = dialogEl.querySelectorAll<HTMLElement>(
+				'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+			);
+			if (focusable.length === 0) return;
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (e.shiftKey && document.activeElement === first) {
+				e.preventDefault();
+				last.focus();
+			} else if (!e.shiftKey && document.activeElement === last) {
+				e.preventDefault();
+				first.focus();
+			}
 		}
 	}
 
@@ -47,27 +72,42 @@
 	}
 
 	let dialogEl: HTMLDivElement | undefined = $state();
+	let previouslyFocused: HTMLElement | null = null;
 
 	$effect(() => {
-		if (open && dialogEl) {
-			dialogEl.focus();
-		}
-	});
+		if (!open) return;
+		previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const prevCount = Number(document.body.dataset.modalCount || '0');
+		document.body.dataset.modalCount = String(prevCount + 1);
+		document.body.style.overflow = 'hidden';
 
-	$effect(() => {
-		if (open) {
-			document.body.style.overflow = 'hidden';
-		} else {
-			document.body.style.overflow = '';
-		}
+		queueMicrotask(() => {
+			if (!dialogEl) return;
+			const autoFocusTarget =
+				dialogEl.querySelector<HTMLElement>('[autofocus]') ||
+				dialogEl.querySelector<HTMLElement>(
+					'input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+				) ||
+				dialogEl.querySelector<HTMLElement>('button:not([disabled])');
+			(autoFocusTarget || dialogEl).focus();
+		});
 
 		return () => {
-			document.body.style.overflow = '';
+			const nextCount = Math.max(0, Number(document.body.dataset.modalCount || '1') - 1);
+			document.body.dataset.modalCount = String(nextCount);
+			if (nextCount === 0) {
+				document.body.style.overflow = '';
+			}
+			previouslyFocused?.focus();
+			previouslyFocused = null;
 		};
 	});
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} />
+
 {#if open}
+	<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs transition-all duration-150"
 		role="dialog"
@@ -75,12 +115,11 @@
 		aria-label={title}
 		tabindex="-1"
 		onclick={handleBackdropClick}
-		onkeydown={handleKeydown}
 	>
 		<div
 			bind:this={dialogEl}
 			tabindex="-1"
-			class="animate-in fade-in-0 zoom-in-95 w-full overflow-hidden rounded-2xl border border-border bg-surface-overlay shadow-2xl duration-100 outline-none {sizeClasses[
+			class="w-full overflow-hidden rounded-2xl border border-border bg-surface-overlay shadow-2xl outline-none {sizeClasses[
 				size
 			]}"
 		>

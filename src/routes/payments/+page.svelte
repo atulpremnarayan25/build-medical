@@ -175,7 +175,7 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by party, voucher ref, or invoice number..."
-				class="text-text-accent block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="text-accent block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 		<div class="flex w-full items-center gap-2 sm:w-auto">
@@ -184,7 +184,7 @@
 			>
 			<select
 				bind:value={typeFilter}
-				class="text-text-accent rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="text-accent rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Vouchers ({payments.length})</option>
 				<option value="received"
@@ -243,7 +243,7 @@
 				<td class="px-3.5 py-2 font-mono text-xs whitespace-nowrap text-text-secondary">
 					{formatDate(payment.date || payment.createdAt)}
 				</td>
-				<td class="text-text-accent max-w-[220px] truncate px-3.5 py-2 text-xs font-semibold">
+				<td class="text-accent max-w-[220px] truncate px-3.5 py-2 text-xs font-semibold">
 					<a
 						href={payment.partyType === 'customer'
 							? `/customers/${payment.partyId}`
@@ -256,7 +256,7 @@
 				<td class="px-3.5 py-2 text-xs text-text-muted">
 					{#if payment.invoiceNumber}
 						<span
-							class="bg-surface-alt inline-flex rounded border border-border px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-secondary"
+							class="bg-surface-hover inline-flex rounded border border-border px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-secondary"
 						>
 							{payment.invoiceNumber}
 						</span>
@@ -266,7 +266,7 @@
 				</td>
 				<td class="px-3.5 py-2 text-center">
 					<span
-						class="bg-surface-alt inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-text-secondary uppercase"
+						class="bg-surface-hover inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-text-secondary uppercase"
 					>
 						{payment.paymentMethod}
 					</span>

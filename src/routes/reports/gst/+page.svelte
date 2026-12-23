@@ -238,17 +238,19 @@
 		setDateRange('month');
 	});
 
-	// Totals & ITC derived
+	// Totals & ITC derived (prefer net ITC after Debit Note reversals when available)
 	let totalOutputGst = $derived(data?.totals.gstAmount || 0);
 	let totalSalesTaxable = $derived(data?.totals.taxableAmount || 0);
 	let totalInputTaxCredit = $derived(
-		data?.purchases.reduce((acc, p) => acc + p.cgstAmount + p.sgstAmount, 0) || 0
+		data?.itcSummary?.netItc
+			? (data.itcSummary.netItc.cgstAmount || 0) + (data.itcSummary.netItc.sgstAmount || 0)
+			: data?.purchases.reduce((acc, p) => acc + p.cgstAmount + p.sgstAmount, 0) || 0
 	);
 	let netGstLiability = $derived(Math.max(0, totalOutputGst - totalInputTaxCredit));
 
 	// Verification check: B2B + B2C = Total Sales
-	let tieOutCheck = $derived(() => {
-		if (!data) return { ok: true, diffTaxable: 0, diffGst: 0, diffTotal: 0 };
+	let tieOutCheck = $derived.by(() => {
+		if (!data) return { ok: true, diffTaxable: 0, diffGst: 0, diffTotal: 0, sumTaxable: 0, sumGst: 0, sumTot: 0 };
 		const b2bTaxable = data.b2b.summary.taxableAmount;
 		const b2cTaxable = data.b2c.summary.taxableAmount;
 		const sumTaxable = Number((b2bTaxable + b2cTaxable).toFixed(2));
@@ -1236,7 +1238,7 @@
 												<td class="px-3 py-2 text-text-primary">{note.recipientName}</td>
 												<td class="px-3 py-2 font-mono text-text-secondary">{note.recipientGstin || 'Unregistered'}</td>
 												<td class="px-3 py-2">
-													<span class="rounded px-1.5 py-0.5 text-[10px] font-semibold {note.isRegistered ? 'bg-primary/10 text-primary' : 'bg-surface-secondary text-text-muted'}">
+													<span class="rounded px-1.5 py-0.5 text-[10px] font-semibold {note.isRegistered ? 'bg-accent-light text-accent' : 'bg-surface-secondary text-text-muted'}">
 														{note.noteType}
 													</span>
 												</td>

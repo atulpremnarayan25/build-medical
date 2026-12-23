@@ -59,13 +59,29 @@
 		}
 	}
 
-	function copyPairingUrl() {
-		navigator.clipboard.writeText(pairingUrl);
-		copied = true;
-		addToast('info', 'Pairing URL copied to clipboard');
-		setTimeout(() => {
-			copied = false;
-		}, 2500);
+	async function copyPairingUrl() {
+		try {
+			if (navigator.clipboard?.writeText) {
+				await navigator.clipboard.writeText(pairingUrl);
+			} else {
+				const ta = document.createElement('textarea');
+				ta.value = pairingUrl;
+				ta.style.position = 'fixed';
+				ta.style.opacity = '0';
+				document.body.appendChild(ta);
+				ta.focus();
+				ta.select();
+				document.execCommand('copy');
+				document.body.removeChild(ta);
+			}
+			copied = true;
+			addToast('info', 'Pairing URL copied to clipboard');
+			setTimeout(() => {
+				copied = false;
+			}, 2500);
+		} catch {
+			addToast('warning', 'Copy unavailable on this browser — please copy the URL manually.');
+		}
 	}
 </script>
 
@@ -146,7 +162,7 @@
 	<div class="bezel-outer">
 		<div class="bezel-inner flex items-center gap-4 p-4">
 			<div
-				class="bg-primary-light text-primary flex h-12 w-12 items-center justify-center rounded-xl"
+				class="bg-accent-light text-accent flex h-12 w-12 items-center justify-center rounded-xl"
 			>
 				<Radio size={24} />
 			</div>

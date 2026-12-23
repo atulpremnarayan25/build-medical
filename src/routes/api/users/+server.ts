@@ -2,6 +2,7 @@ import { db } from '$lib/server/db/index.js';
 import { usersTable } from '$lib/server/db/schema.js';
 import { jsonResponse, errorResponse } from '$lib/server/apiUtils.js';
 import { hashPassword } from '$lib/server/auth/index.js';
+import { logAudit } from '$lib/server/audit.js';
 import { eq } from 'drizzle-orm';
 import type { RequestEvent } from './$types.js';
 
@@ -91,8 +92,20 @@ export async function POST({ locals, request }: RequestEvent) {
 				createdAt: usersTable.createdAt
 			});
 
+		await logAudit(db, {
+			storeId: locals.user.storeId,
+			entityType: 'user',
+			entityId: newUser.id,
+			action: 'create',
+			performedBy: locals.user.id,
+			afterValue: { name: newUser.name, username: newUser.username, role: newUser.role }
+		});
+
 		return jsonResponse(newUser, 201);
 	} catch (err: any) {
+		if (err?.code === '23505') {
+			return errorResponse('USERNAME_TAKEN', 'Username is already taken', 409);
+		}
 		return errorResponse('BAD_REQUEST', err.message, 400);
 	}
 }

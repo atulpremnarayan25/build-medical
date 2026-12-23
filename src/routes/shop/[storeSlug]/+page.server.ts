@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types.js';
 import { db } from '$lib/server/db/index.js';
 import { storesTable, productsTable, batchesTable } from '$lib/server/db/schema.js';
-import { eq, and, sql, gte } from 'drizzle-orm';
+import { eq, and, sql, gte, inArray } from 'drizzle-orm';
 
 export const load: PageServerLoad = async ({ params }) => {
 	const { storeSlug } = params;
@@ -33,10 +33,17 @@ export const load: PageServerLoad = async ({ params }) => {
 			drugSchedule: productsTable.drugSchedule
 		})
 		.from(productsTable)
-		.where(and(eq(productsTable.storeId, store.id), eq(productsTable.isActive, true)))
+		.where(
+			and(
+				eq(productsTable.storeId, store.id),
+				eq(productsTable.isActive, true),
+				eq(productsTable.isDeleted, false)
+			)
+		)
 		.orderBy(productsTable.name);
 
-	const today = new Date().toISOString().split('T')[0];
+	const d = new Date();
+	const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	const productIds = products.map((p) => p.id);
 
 	const stockMap = new Map<string, number>();
@@ -44,12 +51,13 @@ export const load: PageServerLoad = async ({ params }) => {
 		const stockRows = await db
 			.select({
 				productId: batchesTable.productId,
-				totalRemaining: sql<string>`coalesce(sum(case when ${batchesTable.expiryDate} >= ${today} then cast(${batchesTable.quantityRemaining} as numeric) else 0 end), 0)`
+				totalRemaining: sql<string>`coalesce(sum(case when ${batchesTable.expiryDate} > ${today} then cast(${batchesTable.quantityRemaining} as numeric) else 0 end), 0)`
 			})
 			.from(batchesTable)
 			.where(
 				and(
-					sql`${batchesTable.productId} in ${productIds}`,
+					inArray(batchesTable.productId, productIds),
+					eq(batchesTable.isDeleted, false),
 					gte(batchesTable.quantityRemaining, '0')
 				)
 			)

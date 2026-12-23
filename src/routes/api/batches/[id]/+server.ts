@@ -6,7 +6,7 @@ export async function GET({ params, locals }: any) {
 	if (!locals.user) {
 		return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
 	}
-	const batch = await inventoryService.getBatch(params.id);
+	const batch = await inventoryService.getBatch(params.id, locals.user.storeId || undefined);
 	if (!batch) throw error(404, 'Batch not found');
 	return json(batch);
 }
@@ -19,6 +19,17 @@ export async function PATCH({ params, request, locals }: any) {
 		return errorResponse('FORBIDDEN', 'Forbidden: Admin role required', 403);
 	}
 	const data = await request.json();
-	const batch = await inventoryService.updateBatch(params.id, data);
-	return json(batch);
+	if (data.quantity !== undefined && (!Number.isFinite(Number(data.quantity)) || Number(data.quantity) < 0)) {
+		return errorResponse('VALIDATION_ERROR', 'Quantity must be a non-negative finite number', 400);
+	}
+	try {
+		const batch = await inventoryService.updateBatch(
+			params.id,
+			data,
+			locals.user.storeId || undefined
+		);
+		return json(batch);
+	} catch (err: any) {
+		return errorResponse('NOT_FOUND', err.message || 'Batch not found', 404);
+	}
 }

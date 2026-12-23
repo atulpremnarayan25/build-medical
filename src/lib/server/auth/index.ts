@@ -32,7 +32,16 @@ export async function validateSession(sessionId: string) {
 	}
 
 	const user = await db.query.usersTable.findFirst({
-		where: eq(usersTable.id, session.userId)
+		where: eq(usersTable.id, session.userId),
+		columns: {
+			id: true,
+			storeId: true,
+			name: true,
+			username: true,
+			role: true,
+			isActive: true,
+			createdAt: true
+		}
 	});
 
 	if (!user || !user.isActive) return null;

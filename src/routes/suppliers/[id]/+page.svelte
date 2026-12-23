@@ -37,11 +37,11 @@
 	let isSaving = $state(false);
 
 	let storeInfo = $state({
-		name: 'MedStock Central Pharmacy',
-		upiId: 'medstock@upi',
-		phone: '9876543210',
-		address: 'Main Market Road',
-		gstin: '09AABBC1234D1Z5'
+		name: 'MedStock ERP',
+		upiId: '',
+		phone: '',
+		address: '',
+		gstin: ''
 	});
 
 	// FIFO Aging Breakdown for Supplier Payables
@@ -119,14 +119,15 @@
 			try {
 				const res = await fetch('/api/settings');
 				if (res.ok) {
-					const data = await res.json();
-					if (data) {
+					const json = await res.json();
+					const s = json?.data ?? json;
+					if (s) {
 						storeInfo = {
-							name: data.name || storeInfo.name,
-							upiId: data.phone ? `${data.phone}@upi` : storeInfo.upiId,
-							phone: data.phone || storeInfo.phone,
-							address: data.address || storeInfo.address,
-							gstin: data.gstin || storeInfo.gstin
+							name: s.name || storeInfo.name,
+							upiId: s.phone ? `${s.phone}@upi` : storeInfo.upiId,
+							phone: s.phone || storeInfo.phone,
+							address: s.address || storeInfo.address,
+							gstin: s.gstin || storeInfo.gstin
 						};
 					}
 				}
@@ -535,7 +536,7 @@
 									<td class="px-3 py-2">
 										{#if entry.type === 'purchase'}
 											<a
-												href="/purchases/{entry.reference}"
+												href="/purchases/{entry.id}"
 												class="group inline-flex items-center gap-1 font-mono font-semibold text-accent hover:underline"
 											>
 												<span>{entry.particulars}</span>

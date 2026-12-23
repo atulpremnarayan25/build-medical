@@ -88,6 +88,7 @@ function mapPurchaseRow(purchase: any, items: any[], supplierName = 'Unknown') {
 				id: item.id,
 				productId: item.productId,
 				productName: item.productName || 'Product',
+				batchId: item.batchId,
 				batchNumber: item.batchNumber || item.batchNo || 'N/A',
 				expiryDate: item.expiryDate
 					? item.expiryDate instanceof Date
@@ -511,9 +512,34 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		};
 
 		await pgDb.transaction(async (tx) => {
+			if (purchaseValues.supplierId) {
+				const [suppCheck] = await tx
+					.select({ id: suppliersTable.id })
+					.from(suppliersTable)
+					.where(
+						and(
+							eq(suppliersTable.id, purchaseValues.supplierId),
+							eq(suppliersTable.storeId, storeId)
+						)
+					)
+					.limit(1);
+				if (!suppCheck) {
+					throw new Error('Supplier not found or does not belong to this store');
+				}
+			}
+
 			await tx.insert(purchasesTable).values(purchaseValues as any);
 
 			for (const item of _input.items || []) {
+				const [prodCheck] = await tx
+					.select({ id: productsTable.id })
+					.from(productsTable)
+					.where(and(eq(productsTable.id, item.productId), eq(productsTable.storeId, storeId)))
+					.limit(1);
+				if (!prodCheck) {
+					throw new Error(`Product ${item.productId} not found or does not belong to this store`);
+				}
+
 				let batchId = item.batchId;
 				const purchasedQty = Number(item.quantity) || 0;
 				const freeQty = Number(item.freeQuantity) || 0;
@@ -550,9 +576,11 @@ export class DbPurchaseRepository implements PurchaseRepository {
 						.where(
 							and(
 								eq(batchesTable.productId, item.productId),
-								eq(batchesTable.batchNo, item.batchNumber)
+								eq(batchesTable.batchNo, item.batchNumber),
+								eq(batchesTable.isDeleted, false)
 							)
 						)
+						.for('update')
 						.limit(1);
 
 					if (existingBatches.length > 0) {
@@ -599,33 +627,61 @@ export class DbPurchaseRepository implements PurchaseRepository {
 						await logSyncOutbox(tx, 'batches', batchId, 'insert', batchValues);
 					}
 				} else {
-					// Existing batch by ID
+					// Existing batch by ID — strictly verify ownership & product match
 					const [existingBatch] = await tx
-						.select()
+						.select({
+							id: batchesTable.id,
+							productId: batchesTable.productId,
+							quantityReceived: batchesTable.quantityReceived,
+							quantityRemaining: batchesTable.quantityRemaining,
+							mrp: batchesTable.mrp,
+							storeId: productsTable.storeId
+						})
 						.from(batchesTable)
-						.where(eq(batchesTable.id, batchId));
+						.innerJoin(productsTable, eq(batchesTable.productId, productsTable.id))
+						.where(
+							and(
+								eq(batchesTable.id, batchId),
+								eq(batchesTable.productId, item.productId),
+								eq(productsTable.storeId, storeId),
+								eq(batchesTable.isDeleted, false)
+							)
+						)
+						.for('update', { of: batchesTable });
 
-					if (existingBatch) {
-						const newQtyReceived = Number(existingBatch.quantityReceived || 0) + totalBaseQty;
-						const newQtyRemaining = Number(existingBatch.quantityRemaining || 0) + totalBaseQty;
+					if (!existingBatch) {
+						throw new Error(`Batch ${batchId} not found for this product/store`);
+					}
 
-						await tx
-							.update(batchesTable)
-							.set({
-								quantityReceived: String(newQtyReceived),
-								quantityRemaining: String(newQtyRemaining),
-								purchasePrice: String(Number(effectivePurchasePrice).toFixed(2)),
-								mrp: String(Number(item.mrp || existingBatch.mrp).toFixed(2)),
-								updatedAt: now
-							})
-							.where(eq(batchesTable.id, batchId));
+					const newQtyReceived = Number(existingBatch.quantityReceived || 0) + totalBaseQty;
+					const newQtyRemaining = Number(existingBatch.quantityRemaining || 0) + totalBaseQty;
 
-						await logSyncOutbox(tx, 'batches', batchId, 'update', {
+					const [updatedBatch] = await tx
+						.update(batchesTable)
+						.set({
+							quantityReceived: String(newQtyReceived),
+							quantityRemaining: String(newQtyRemaining),
+							purchasePrice: String(Number(effectivePurchasePrice).toFixed(2)),
+							mrp: String(Number(item.mrp || existingBatch.mrp).toFixed(2)),
+							syncVersion: sql`${batchesTable.syncVersion} + 1`,
+							updatedAt: now
+						})
+						.where(eq(batchesTable.id, batchId))
+						.returning();
+
+					await logSyncOutbox(
+						tx,
+						'batches',
+						batchId,
+						'update',
+						updatedBatch || {
 							id: batchId,
 							quantityReceived: String(newQtyReceived),
-							quantityRemaining: String(newQtyRemaining)
-						});
-					}
+							quantityRemaining: String(newQtyRemaining),
+							updatedAt: now.toISOString()
+						},
+						storeId
+					);
 				}
 
 				// Append-only stock event: delta = +totalBaseQty, eventType = 'purchase'
@@ -642,7 +698,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 					createdAt: now
 				};
 				await tx.insert(batchStockEventsTable).values(eventValues as any);
-				await logSyncOutbox(tx, 'batch_stock_events', eventId, 'insert', eventValues);
+				await logSyncOutbox(tx, 'batch_stock_events', eventId, 'insert', eventValues, storeId);
 
 				// Purchase Item row
 				const itemId = uuidv4();
@@ -658,6 +714,7 @@ export class DbPurchaseRepository implements PurchaseRepository {
 				};
 
 				await tx.insert(purchaseItemsTable).values(itemValues as any);
+				await logSyncOutbox(tx, 'purchase_items', itemId, 'insert', itemValues, storeId);
 			}
 
 			// Record supplier payment disbursement for upfront paid amount
@@ -717,110 +774,160 @@ export class DbPurchaseRepository implements PurchaseRepository {
 		if ((input as any).status) updateData.status = (input as any).status;
 
 		await pgDb.transaction(async (tx) => {
-			const existingPurchase = await this.getById(id);
-			if (!existingPurchase) return;
+			const [lockedPurchase] = await tx
+				.select()
+				.from(purchasesTable)
+				.where(eq(purchasesTable.id, id))
+				.for('update');
 
-			await tx.update(purchasesTable).set(updateData).where(eq(purchasesTable.id, id));
-			await logSyncOutbox(tx, 'purchases', id, 'update', updateData);
+			if (!lockedPurchase) return;
+			const previousStatus = lockedPurchase.status;
+
+			await tx
+				.update(purchasesTable)
+				.set({
+					...updateData,
+					syncVersion: sql`${purchasesTable.syncVersion} + 1`
+				})
+				.where(eq(purchasesTable.id, id));
+			await logSyncOutbox(tx, 'purchases', id, 'update', updateData, lockedPurchase.storeId);
 
 			// If cancelling a confirmed purchase: reverse batch stock & rollback supplier balance
-			if ((input as any).status === 'cancelled' && existingPurchase.status !== 'cancelled') {
-				for (const item of existingPurchase.items) {
+			if ((input as any).status === 'cancelled' && previousStatus !== 'cancelled') {
+				const items = await tx
+					.select()
+					.from(purchaseItemsTable)
+					.where(eq(purchaseItemsTable.purchaseId, id));
+
+				for (const item of items) {
 					if (item.batchId) {
+						const qtyToReverse = Number(item.quantity || 0);
+						if (qtyToReverse <= 0) continue;
+
 						const [batch] = await tx
 							.select()
 							.from(batchesTable)
-							.where(eq(batchesTable.id, item.batchId));
+							.where(eq(batchesTable.id, item.batchId))
+							.for('update');
 
 						if (batch) {
-							const newRemaining = Math.max(0, Number(batch.quantityRemaining || 0) - Number(item.quantity));
-							const newReceived = Math.max(0, Number(batch.quantityReceived || 0) - Number(item.quantity));
+							const currentRemaining = Number(batch.quantityRemaining || 0);
+							const newRemaining = Math.max(0, currentRemaining - qtyToReverse);
+							const newReceived = Math.max(0, Number(batch.quantityReceived || 0) - qtyToReverse);
 
-							await tx
+							const [updatedBatch] = await tx
 								.update(batchesTable)
 								.set({
 									quantityRemaining: String(newRemaining),
 									quantityReceived: String(newReceived),
+									syncVersion: sql`${batchesTable.syncVersion} + 1`,
 									updatedAt: now
 								})
-								.where(eq(batchesTable.id, item.batchId));
+								.where(eq(batchesTable.id, item.batchId))
+								.returning();
 
-							await logSyncOutbox(tx, 'batches', item.batchId, 'update', {
-								id: item.batchId,
-								quantityRemaining: String(newRemaining),
-								quantityReceived: String(newReceived)
-							});
+							await logSyncOutbox(
+								tx,
+								'batches',
+								item.batchId,
+								'update',
+								updatedBatch || {
+									id: item.batchId,
+									quantityRemaining: String(newRemaining),
+									quantityReceived: String(newReceived)
+								},
+								lockedPurchase.storeId
+							);
 
 							const eventId = uuidv4();
 							const eventValues = {
 								id: eventId,
 								batchId: item.batchId,
-								delta: String(-Number(item.quantity)),
+								delta: String(-Math.min(currentRemaining, qtyToReverse)),
 								eventType: 'adjustment',
 								referenceId: id,
-								reason: `Purchase GRN ${existingPurchase.invoiceNumber} cancelled - inward stock reversed`,
-								originNode: 'store_server',
+								reason: `Purchase GRN ${lockedPurchase.supplierInvoiceRef} cancelled - inward stock reversed`,
+								originNode: process.env.NODE_ID || 'store_server',
 								createdAt: now
 							};
 							await tx.insert(batchStockEventsTable).values(eventValues as any);
-							await logSyncOutbox(tx, 'batch_stock_events', eventId, 'insert', eventValues);
+							await logSyncOutbox(
+								tx,
+								'batch_stock_events',
+								eventId,
+								'insert',
+								eventValues,
+								lockedPurchase.storeId
+							);
 						}
 					}
 				}
 
-				// If supplier has dues from this purchase, roll them back
-				if (existingPurchase.supplierId && existingPurchase.dueAmount > 0) {
+				const dueToRollback = Number(lockedPurchase.dueAmount || 0);
+				if (lockedPurchase.supplierId && dueToRollback > 0) {
 					const [supp] = await tx
 						.select()
 						.from(suppliersTable)
-						.where(eq(suppliersTable.id, existingPurchase.supplierId));
+						.where(eq(suppliersTable.id, lockedPurchase.supplierId))
+						.for('update');
 
 					if (supp) {
-						const newBalance = Math.max(0, Number(supp.outstandingBalance || 0) - existingPurchase.dueAmount);
+						const newBalance = Math.max(0, Number(supp.outstandingBalance || 0) - dueToRollback);
 						await tx
 							.update(suppliersTable)
 							.set({
 								outstandingBalance: String(newBalance),
+								syncVersion: sql`${suppliersTable.syncVersion} + 1`,
 								updatedAt: now
 							})
 							.where(eq(suppliersTable.id, supp.id));
 
-						await logSyncOutbox(tx, 'suppliers', supp.id, 'update', {
-							id: supp.id,
-							outstandingBalance: String(newBalance)
-						});
+						await logSyncOutbox(
+							tx,
+							'suppliers',
+							supp.id,
+							'update',
+							{
+								id: supp.id,
+								outstandingBalance: String(newBalance)
+							},
+							lockedPurchase.storeId
+						);
 					}
 				}
 
 				// Void disbursement payment receipts tied to this cancelled purchase
-				const paymentsToDelete = await tx
+				const paymentsToVoid = await tx
 					.select({ id: paymentsTable.id })
 					.from(paymentsTable)
 					.where(eq(paymentsTable.relatedPurchaseId, id));
 
-				if (paymentsToDelete.length > 0) {
+				if (paymentsToVoid.length > 0) {
 					await tx.delete(paymentsTable).where(eq(paymentsTable.relatedPurchaseId, id));
-					for (const p of paymentsToDelete) {
-						await logSyncOutbox(tx, 'payments', p.id, 'delete', { id: p.id });
+					for (const p of paymentsToVoid) {
+						await logSyncOutbox(
+							tx,
+							'payments',
+							p.id,
+							'delete',
+							{ id: p.id },
+							lockedPurchase.storeId
+						);
 					}
 				}
 
-				// Statutory regulatory audit trail
-				const [purchRow] = await tx
-					.select()
-					.from(purchasesTable)
-					.where(eq(purchasesTable.id, id));
-
-				if (purchRow) {
-					await logAudit(tx, {
-						storeId: purchRow.storeId,
-						entityType: 'purchase',
-						entityId: id,
-						action: 'cancel',
-						beforeValue: { status: existingPurchase.status, invoiceNumber: existingPurchase.invoiceNumber, grandTotal: existingPurchase.grandTotal },
-						afterValue: { status: 'cancelled' }
-					});
-				}
+				await logAudit(tx, {
+					storeId: lockedPurchase.storeId,
+					entityType: 'purchase',
+					entityId: id,
+					action: 'cancel',
+					beforeValue: {
+						status: previousStatus,
+						invoiceNumber: lockedPurchase.supplierInvoiceRef,
+						grandTotal: Number(lockedPurchase.totalAmount || 0)
+					},
+					afterValue: { status: 'cancelled' }
+				});
 			}
 		});
 

@@ -36,11 +36,9 @@ export async function GET({ url, locals }: RequestEvent) {
 			return jsonResponse(result);
 		}
 
-		let products = await productService.getProducts(storeId);
-
-		if (q) {
-			products = await productService.searchProducts(q, storeId);
-		}
+		let products = q
+			? await productService.searchProducts(q, storeId)
+			: await productService.getProducts(storeId);
 
 		if (category) {
 			products = products.filter((p) => p.category === category);

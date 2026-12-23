@@ -29,13 +29,14 @@
 	let currentPage = $state(1);
 	const itemsPerPage = 15;
 
-	// Metrics
-	let totalPurchasesCount = $derived(purchases.length);
-	let totalPurchasesAmount = $derived(purchases.reduce((acc, p) => acc + p.grandTotal, 0));
+	// Metrics (exclude cancelled purchases from monetary totals)
+	let activePurchases = $derived(purchases.filter((p) => p.status !== 'cancelled'));
+	let totalPurchasesCount = $derived(activePurchases.length);
+	let totalPurchasesAmount = $derived(activePurchases.reduce((acc, p) => acc + (p.grandTotal || 0), 0));
 	let totalPayablesDue = $derived(
-		purchases
+		activePurchases
 			.filter((p) => p.paymentStatus !== 'paid')
-			.reduce((acc, p) => acc + (p.dueAmount ?? p.grandTotal - (p.paidAmount ?? 0)), 0)
+			.reduce((acc, p) => acc + ((p.dueAmount ?? p.grandTotal - (p.paidAmount ?? 0)) || 0), 0)
 	);
 	let confirmedCount = $derived(purchases.filter((p) => p.status === 'confirmed').length);
 
@@ -45,8 +46,8 @@
 			const query = searchQuery.toLowerCase();
 			list = list.filter(
 				(p) =>
-					p.invoiceNumber.toLowerCase().includes(query) ||
-					p.supplierName.toLowerCase().includes(query) ||
+					(p.invoiceNumber || '').toLowerCase().includes(query) ||
+					(p.supplierName || '').toLowerCase().includes(query) ||
 					(p.notes && p.notes.toLowerCase().includes(query))
 			);
 		}

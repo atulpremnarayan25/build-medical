@@ -6,10 +6,11 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 
 	try {
 		if (locals.user) {
+			const storeId = locals.user.storeId || undefined;
 			const [lowStock, expired, expiring] = await Promise.all([
-				inventoryService.getLowStockBatches(10).catch(() => []),
-				inventoryService.getExpiredBatches().catch(() => []),
-				inventoryService.getExpiringBatches(90).catch(() => [])
+				inventoryService.getLowStockBatches(10, storeId).catch(() => []),
+				inventoryService.getExpiredBatches(storeId).catch(() => []),
+				inventoryService.getExpiringBatches(90, storeId).catch(() => [])
 			]);
 
 			if (lowStock.length > 0) notifications.push(`${lowStock.length} Low Stock items`);

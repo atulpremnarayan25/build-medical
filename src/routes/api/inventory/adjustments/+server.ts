@@ -8,8 +8,17 @@ import {
 	usersTable
 } from '$lib/server/db/schema.js';
 import { logSyncOutbox } from '$lib/server/db/sync/outbox.js';
-import { desc, eq, and, sql } from 'drizzle-orm';
+import { logAudit } from '$lib/server/audit.js';
+import { desc, eq, and, gte, sql } from 'drizzle-orm';
 import type { RequestEvent } from './$types';
+
+class AdjustmentValidationError extends Error {
+	status: number;
+	constructor(message: string, status = 400) {
+		super(message);
+		this.status = status;
+	}
+}
 
 export async function GET(event: RequestEvent) {
 	if (!event.locals.user) {
@@ -94,8 +103,10 @@ export async function POST(event: RequestEvent) {
 				const { batchId, delta, reasonCode, notes, reason } = item;
 				const numDelta = Number(delta);
 
-				if (!batchId || isNaN(numDelta) || numDelta === 0) {
-					throw new Error('Valid batchId and non-zero numeric delta required for each item');
+				if (!batchId || !Number.isFinite(numDelta) || numDelta === 0) {
+					throw new AdjustmentValidationError(
+						'Valid batchId and non-zero finite numeric delta required for each item'
+					);
 				}
 
 				const combinedReason = (
@@ -103,10 +114,12 @@ export async function POST(event: RequestEvent) {
 				).trim();
 
 				if (!combinedReason) {
-					throw new Error(`Mandatory reason is required for adjusting batch ${batchId}`);
+					throw new AdjustmentValidationError(
+						`Mandatory reason is required for adjusting batch ${batchId}`
+					);
 				}
 
-				const batchConditions = [eq(batchesTable.id, batchId)];
+				const batchConditions = [eq(batchesTable.id, batchId), eq(batchesTable.isDeleted, false)];
 				if (storeId) {
 					batchConditions.push(eq(productsTable.storeId, storeId));
 				}
@@ -114,34 +127,60 @@ export async function POST(event: RequestEvent) {
 					.select({
 						id: batchesTable.id,
 						batchNo: batchesTable.batchNo,
-						quantityRemaining: batchesTable.quantityRemaining
+						quantityRemaining: batchesTable.quantityRemaining,
+						storeId: productsTable.storeId
 					})
 					.from(batchesTable)
 					.innerJoin(productsTable, eq(batchesTable.productId, productsTable.id))
-					.where(and(...batchConditions));
+					.where(and(...batchConditions))
+					.for('update', { of: batchesTable });
 
 				if (!existingBatch) {
-					throw new Error(`Batch ID ${batchId} not found`);
+					throw new AdjustmentValidationError(`Batch ID ${batchId} not found`, 404);
 				}
 
 				const currentQty = Number(existingBatch.quantityRemaining);
 				if (currentQty + numDelta < 0) {
-					throw new Error(
-						`Adjustment would result in negative stock for batch ${existingBatch.batchNo} (Current: ${currentQty}, Delta: ${numDelta})`
+					throw new AdjustmentValidationError(
+						`Adjustment would result in negative stock for batch ${existingBatch.batchNo} (Current: ${currentQty}, Delta: ${numDelta})`,
+						400
 					);
 				}
 
-				// 1. Update batch quantity remaining
+				const updateWhere =
+					numDelta < 0
+						? and(
+								eq(batchesTable.id, batchId),
+								gte(batchesTable.quantityRemaining, String(Math.abs(numDelta)))
+							)
+						: eq(batchesTable.id, batchId);
+
+				// 1. Update batch quantity remaining atomically
 				const [updatedBatch] = await tx
 					.update(batchesTable)
 					.set({
 						quantityRemaining: sql`${batchesTable.quantityRemaining} + ${numDelta}`,
+						syncVersion: sql`${batchesTable.syncVersion} + 1`,
 						updatedAt: new Date()
 					})
-					.where(eq(batchesTable.id, batchId))
+					.where(updateWhere)
 					.returning();
 
-				await logSyncOutbox(tx, 'batches', updatedBatch.id, 'update', updatedBatch);
+				if (!updatedBatch) {
+					throw new AdjustmentValidationError(
+						`Insufficient stock for batch ${existingBatch.batchNo}`,
+						409
+					);
+				}
+
+				await logSyncOutbox(
+					tx,
+					'batches',
+					updatedBatch.id,
+					'update',
+					updatedBatch,
+					existingBatch.storeId
+				);
 
 				// 2. Insert append-only stock event
 				const [stockEvent] = await tx
@@ -155,7 +194,29 @@ export async function POST(event: RequestEvent) {
 					})
 					.returning();
 
-				await logSyncOutbox(tx, 'batch_stock_events', stockEvent.id, 'insert', stockEvent);
+				await logSyncOutbox(
+					tx,
+					'batch_stock_events',
+					stockEvent.id,
+					'insert',
+					stockEvent,
+					existingBatch.storeId
+				);
+
+				await logAudit(tx, {
+					storeId: existingBatch.storeId,
+					entityType: 'batch',
+					entityId: batchId,
+					action: 'adjust',
+					performedBy: userId,
+					beforeValue: { batchNo: existingBatch.batchNo, quantityRemaining: currentQty },
+					afterValue: {
+						quantityRemaining: Number(updatedBatch.quantityRemaining),
+						delta: numDelta,
+						reason: combinedReason
+					}
+				});
+
 				recordedEvents.push(stockEvent);
 			}
 
@@ -164,6 +225,9 @@ export async function POST(event: RequestEvent) {
 
 		return jsonResponse(result, 201);
 	} catch (err: any) {
+		if (err instanceof AdjustmentValidationError) {
+			return errorResponse('VALIDATION_ERROR', err.message, err.status);
+		}
 		console.error('Failed to post stock adjustment:', err);
 		return errorResponse(
 			'INTERNAL_ERROR',

@@ -1,8 +1,8 @@
 import os from 'os';
 import QRCode from 'qrcode';
 import { db } from '../db/index.js';
-import { sessionsTable } from '../db/schema.js';
-import { gt, count } from 'drizzle-orm';
+import { sessionsTable, usersTable } from '../db/schema.js';
+import { gt, count, eq, and } from 'drizzle-orm';
 
 export interface NetworkInterfaceInfo {
 	name: string;
@@ -45,7 +45,8 @@ function classifyInterface(name: string): 'Ethernet' | 'Wi-Fi' | 'LAN' | 'Other'
 
 export async function getNetworkTopology(
 	serverPort?: number,
-	selectedIp?: string
+	selectedIp?: string,
+	storeId?: string
 ): Promise<NetworkTopology> {
 	const port = serverPort || Number(process.env.PORT || 3000);
 	const rawIfaces = os.networkInterfaces();
@@ -94,13 +95,21 @@ export async function getNetworkTopology(
 		console.error('Failed to generate QR Code SVG:', err.message);
 	}
 
-	// Count active connected devices/terminals
+	// Count active connected devices/terminals scoped to this store when available
 	let connectedDevicesCount = 1; // At least the local terminal is active
 	try {
-		const [sessionResult] = await db
-			.select({ total: count() })
-			.from(sessionsTable)
-			.where(gt(sessionsTable.expiresAt, new Date()));
+		const sessionConditions = [gt(sessionsTable.expiresAt, new Date())];
+		const baseCountQuery = storeId
+			? db
+					.select({ total: count() })
+					.from(sessionsTable)
+					.innerJoin(usersTable, eq(sessionsTable.userId, usersTable.id))
+					.where(and(...sessionConditions, eq(usersTable.storeId, storeId)))
+			: db
+					.select({ total: count() })
+					.from(sessionsTable)
+					.where(and(...sessionConditions));
+		const [sessionResult] = await baseCountQuery;
 		const activeSessions = Number(sessionResult?.total || 0);
 		connectedDevicesCount = Math.max(1, activeSessions);
 	} catch {

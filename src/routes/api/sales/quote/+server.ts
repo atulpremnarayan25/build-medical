@@ -57,6 +57,9 @@ export async function POST(event: RequestEvent) {
 	const input: SaleInput = {
 		saleType: body.saleType === 'wholesale' ? 'wholesale' : 'retail',
 		customerId,
+		patientName: typeof body.patientName === 'string' ? body.patientName : undefined,
+		prescriberName: typeof body.prescriberName === 'string' ? body.prescriberName : undefined,
+		prescriberRegNo: typeof body.prescriberRegNo === 'string' ? body.prescriberRegNo : undefined,
 		interState: body.interState === true,
 		items
 	};

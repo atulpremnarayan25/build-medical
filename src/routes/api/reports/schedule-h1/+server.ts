@@ -132,8 +132,8 @@ export async function GET(event: RequestEvent) {
 
 	const activeRows = formattedRows.filter((r) => r.status !== 'cancelled');
 	const summary = {
-		totalEntries: formattedRows.length,
-		distinctInvoices: new Set(formattedRows.map((r) => r.invoiceNumber)).size,
+		totalEntries: activeRows.length,
+		distinctInvoices: new Set(activeRows.map((r) => r.invoiceNumber)).size,
 		totalQuantity: activeRows.reduce((acc, r) => acc + r.quantity, 0),
 		totalValue: activeRows.reduce((acc, r) => acc + r.lineTotal, 0),
 		h1Count: activeRows.filter((r) => r.drugSchedule === 'H1').length,
@@ -143,12 +143,12 @@ export async function GET(event: RequestEvent) {
 
 	return json({
 		store: store || {
-			name: 'MedStock Pharmacy',
-			address: '123 Healthcare Road, Medical Square',
-			phone: '+91 98765 43210',
-			gstin: '29ABCDE1234F1Z5',
-			drugLicenseNo: 'KA-B2-192847',
-			drugLicenseNo2: 'KA-B2-192848'
+			name: 'MedStock ERP',
+			address: '',
+			phone: '',
+			gstin: '',
+			drugLicenseNo: '',
+			drugLicenseNo2: ''
 		},
 		entries: formattedRows,
 		summary

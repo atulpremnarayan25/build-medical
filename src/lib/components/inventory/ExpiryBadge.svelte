@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Badge } from '$lib/components/common';
+	import { parsePharmaExpiryEndOfMonth } from '$lib/utils/formatters.js';
 
 	type Props = {
 		date: string; // YYYY-MM or YYYY-MM-DD
@@ -8,13 +9,14 @@
 
 	let { date, status }: Props = $props();
 
-	// If status not provided, calculate roughly
+	let parsedDate = $derived(parsePharmaExpiryEndOfMonth(date));
+
 	let derivedStatus = $derived.by(() => {
 		if (status) return status;
+		if (!parsedDate) return 'healthy';
 
-		const expiryDate = new Date(date);
 		const now = new Date();
-		const diffTime = expiryDate.getTime() - now.getTime();
+		const diffTime = parsedDate.getTime() - now.getTime();
 		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
 		if (diffDays < 0) return 'expired';
@@ -31,15 +33,15 @@
 	);
 
 	let formattedDate = $derived.by(() => {
-		try {
-			const d = new Date(date);
-			return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-		} catch {
-			return date;
-		}
+		if (!parsedDate) return date;
+		return parsedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 	});
+
+	let statusSuffix = $derived(
+		derivedStatus === 'expired' ? ' · Exp' : derivedStatus === 'expiring-soon' ? ' · Soon' : ''
+	);
 </script>
 
 <Badge {variant} size="sm" dot={true}>
-	{formattedDate}
+	{formattedDate}{statusSuffix}
 </Badge>

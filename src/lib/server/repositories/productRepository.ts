@@ -107,12 +107,18 @@ export class DbProductRepository implements ProductRepository {
 		const values = {
 			id,
 			storeId,
-			originNode: 'local',
+			originNode: process.env.NODE_ID || 'store_server',
 			name: input.name,
 			genericName: input.genericName || '',
 			manufacturer: input.manufacturer || '',
 			category: input.category || '',
 			hsnCode: input.hsn || '',
+			baseUnit: (input as any).baseUnit || 'Unit',
+			barcode: (input as any).barcode ? String((input as any).barcode).trim() : null,
+			reorderThreshold:
+				(input as any).reorderThreshold !== undefined
+					? String((input as any).reorderThreshold)
+					: null,
 			mrp: input.mrp !== undefined ? String(input.mrp) : '0',
 			sellingRate: input.sellingRate !== undefined ? String(input.sellingRate) : '0',
 			purchaseRate: input.purchaseRate !== undefined ? String(input.purchaseRate) : '0',
@@ -126,12 +132,12 @@ export class DbProductRepository implements ProductRepository {
 		const baseUnitValues = {
 			id: unitId,
 			productId: id,
-			unitName: 'Unit',
+			unitName: (input as any).baseUnit || 'Unit',
 			conversionToBase: '1',
 			wholesalePrice: String(input.sellingRate || 0),
 			retailPrice: String(input.sellingRate || input.mrp || 0),
 			isBaseUnit: true,
-			originNode: 'local',
+			originNode: process.env.NODE_ID || 'store_server',
 			createdAt: now,
 			updatedAt: now
 		};
@@ -139,20 +145,31 @@ export class DbProductRepository implements ProductRepository {
 		await pgDb.transaction(async (tx) => {
 			await tx.insert(productsTable).values(values as any);
 			await tx.insert(productUnitsTable).values(baseUnitValues as any);
-			await logSyncOutbox(tx, 'products', id, 'insert', values);
-			await logSyncOutbox(tx, 'product_units', unitId, 'insert', baseUnitValues);
+			await logSyncOutbox(tx, 'products', id, 'insert', values, storeId);
+			await logSyncOutbox(tx, 'product_units', unitId, 'insert', baseUnitValues, storeId);
 		});
 
 		return this.getById(id) as Promise<Product>;
 	}
 
 	async update(id: string, input: Partial<CreateProductInput>): Promise<Product> {
-		const updateData: any = { updatedAt: new Date() };
+		const updateData: any = {
+			updatedAt: new Date(),
+			syncVersion: sql`${productsTable.syncVersion} + 1`
+		};
 		if (input.name !== undefined) updateData.name = input.name;
 		if (input.genericName !== undefined) updateData.genericName = input.genericName;
 		if (input.manufacturer !== undefined) updateData.manufacturer = input.manufacturer;
 		if (input.category !== undefined) updateData.category = input.category;
 		if (input.hsn !== undefined) updateData.hsnCode = input.hsn;
+		if ((input as any).baseUnit !== undefined) updateData.baseUnit = (input as any).baseUnit;
+		if ((input as any).barcode !== undefined)
+			updateData.barcode = (input as any).barcode ? String((input as any).barcode).trim() : null;
+		if ((input as any).reorderThreshold !== undefined)
+			updateData.reorderThreshold =
+				(input as any).reorderThreshold === null || (input as any).reorderThreshold === ''
+					? null
+					: String((input as any).reorderThreshold);
 		if (input.mrp !== undefined) updateData.mrp = String(input.mrp);
 		if (input.sellingRate !== undefined) updateData.sellingRate = String(input.sellingRate);
 		if (input.purchaseRate !== undefined) updateData.purchaseRate = String(input.purchaseRate);

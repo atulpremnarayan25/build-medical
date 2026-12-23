@@ -43,12 +43,12 @@
 </script>
 
 {#if productId}
-	<div class="bg-surface-muted/30 border-t border-border p-2.5 text-xs">
+	<div class="bg-surface-secondary/30 border-t border-border p-2.5 text-xs">
 		<!-- Inspector Header matching PKS Image 1 -->
 		<div class="mb-2 flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<span
-					class="bg-primary/10 text-primary rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+					class="bg-accent-light text-accent rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
 				>
 					{history[0]?.hsnCode ? `HSN: ${history[0].hsnCode}` : 'ITEM'}
 				</span>
@@ -70,14 +70,12 @@
 			<div class="flex items-center gap-2">
 				{#if currentStock !== null}
 					<span
-						class="text-primary rounded-md border border-border bg-surface px-2.5 py-0.5 font-mono text-xs font-bold shadow-2xs"
+						class="rounded-md border border-border bg-surface px-2.5 py-0.5 font-mono text-xs font-bold text-accent shadow-2xs"
 					>
 						Live Stock: {currentStock.toFixed(1)}
 					</span>
 				{/if}
-				<span class="text-[11px] font-medium text-text-muted"
-					>Past Purchase Comparison (Image 1)</span
-				>
+				<span class="text-[11px] font-medium text-text-muted">Recent Purchase Rates</span>
 			</div>
 		</div>
 
@@ -124,7 +122,7 @@
 									{rec.supplierCity ? `(${rec.supplierCity})` : ''}
 								</td>
 								<td class="px-2 py-1 text-right text-text-secondary">{rec.quantity}</td>
-								<td class="text-primary px-2 py-1 text-right font-bold"
+								<td class="text-accent px-2 py-1 text-right font-bold"
 									>₹{Number(rec.purchaseRate).toFixed(2)}</td
 								>
 								<td class="px-2 py-1 text-right text-text-secondary"

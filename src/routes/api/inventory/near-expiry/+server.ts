@@ -8,8 +8,12 @@ export async function GET({ url, locals }: RequestEvent) {
 			return errorResponse('UNAUTHORIZED', 'Unauthorized', 401);
 		}
 
-		const days = parseInt(url.searchParams.get('days') || '90', 10);
-		const nearExpiryBatches = await inventoryService.getExpiringBatches(days);
+		const rawDays = parseInt(url.searchParams.get('days') || '90', 10);
+		const days = Number.isFinite(rawDays) && rawDays > 0 ? Math.min(rawDays, 3650) : 90;
+		const nearExpiryBatches = await inventoryService.getExpiringBatches(
+			days,
+			locals.user.storeId || undefined
+		);
 		return jsonResponse(nearExpiryBatches);
 	} catch (err: any) {
 		return errorResponse('INTERNAL_ERROR', err.message, 500);

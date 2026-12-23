@@ -48,13 +48,22 @@
 			return iso;
 		}
 	}
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (open && e.key === 'Escape') {
+			e.preventDefault();
+			onclose();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#if open}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
 		role="dialog"
 		aria-modal="true"
+		aria-label="Parked counter invoices"
 	>
 		<!-- Backdrop click to close -->
 		<div class="fixed inset-0" onclick={onclose} role="presentation"></div>

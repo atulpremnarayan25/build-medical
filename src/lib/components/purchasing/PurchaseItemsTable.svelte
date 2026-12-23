@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { CreatePurchaseItemInput } from '$lib/types/purchase.js';
 	import { Trash2, Truck } from '@lucide/svelte';
-	import { toPaise, percentOf, paiseToRupees } from '$lib/utils/money.js';
+	import { tryToPaise, percentOf, paiseToRupees } from '$lib/utils/money.js';
 	import { calculateDeal } from '$lib/utils/dealScheme.js';
 
 	let {
@@ -87,7 +87,7 @@
 		const packSize = Number(item.packSize) || 1;
 		const baseQty = (qty + freeQty) * packSize;
 
-		const ratePaise = toPaise(item.purchaseRate || 0);
+		const ratePaise = tryToPaise(item.purchaseRate || 0);
 		const grossPaise = qty * ratePaise;
 		const discountPaise = percentOf(grossPaise, item.discount || 0);
 		const taxablePaise = grossPaise - discountPaise;
@@ -179,7 +179,7 @@
 				{#each items as item, index (item.uiKey)}
 					{@const financials = computeRowFinancials(item)}
 					<tr
-						class={`hover:bg-surface-hover/50 ${activeRowIndex === index ? 'bg-primary/5 ring-primary/20 ring-1 ring-inset' : ''}`}
+						class={`hover:bg-surface-hover/50 ${activeRowIndex === index ? 'bg-accent/5 ring-accent/20 ring-1 ring-inset' : ''}`}
 					>
 						<td class="px-2 py-2 text-center font-mono text-xs text-text-muted tabular-nums"
 							>{index + 1}</td

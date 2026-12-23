@@ -32,7 +32,10 @@ export async function logAudit(
 		});
 	} catch (err) {
 		console.error('[AuditLog] Failed to record statutory audit log:', err);
-		// Non-fatal fallback: audit log write failure should not crash business critical flow,
-		// but is logged to console for inspection.
+		// Inside a transaction, swallow would leave PostgreSQL in an aborted state
+		// and hide gaps in statutory audit trails.
+		if (txOrDb && txOrDb !== defaultDb) {
+			throw err;
+		}
 	}
 }

@@ -13,27 +13,29 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies }) => {
+	default: async ({ request, cookies, url }) => {
 		const data = await request.formData();
 		const storeName = data.get('storeName');
 		const storeSlugRaw = data.get('storeSlug');
 		const name = data.get('name');
-		const username = data.get('username');
+		const usernameRaw = data.get('username');
 		const password = data.get('password');
 		const confirmPassword = data.get('confirmPassword');
 		const invoicePrefixRaw = data.get('invoicePrefix');
 
 		if (
 			typeof name !== 'string' ||
-			typeof username !== 'string' ||
+			typeof usernameRaw !== 'string' ||
 			typeof password !== 'string' ||
 			typeof confirmPassword !== 'string' ||
 			!name.trim() ||
-			!username.trim() ||
+			!usernameRaw.trim() ||
 			!password
 		) {
 			return fail(400, { error: 'Please fill in all required fields.' });
 		}
+
+		const username = usernameRaw.trim().toLowerCase();
 
 		if (typeof storeName !== 'string' || !storeName.trim()) {
 			return fail(400, { error: 'Pharmacy / Store name is required.' });
@@ -76,16 +78,16 @@ export const actions: Actions = {
 			});
 		}
 
-		// Check if username is already taken
+		// Check if username is already taken (case-insensitive via lowercase normalization)
 		const existingUser = await db
 			.select({ id: usersTable.id })
 			.from(usersTable)
-			.where(eq(usersTable.username, username.trim()))
+			.where(eq(usersTable.username, username))
 			.limit(1);
 
 		if (existingUser.length > 0) {
 			return fail(400, {
-				error: `Username "${username.trim()}" is already registered. Please choose another username.`
+				error: `Username "${username}" is already registered. Please choose another username.`
 			});
 		}
 
@@ -95,36 +97,54 @@ export const actions: Actions = {
 
 		const passwordHash = await hashPassword(password);
 
-		// Atomically create store and owner user
-		const [store] = await db
-			.insert(storesTable)
-			.values({
-				name: storeName.trim(),
-				slug: storeSlug,
-				invoicePrefix: prefix,
-				isActive: true
-			})
-			.returning({ id: storesTable.id });
+		let user: { id: string };
+		try {
+			const result = await db.transaction(async (tx) => {
+				const [store] = await tx
+					.insert(storesTable)
+					.values({
+						name: storeName.trim(),
+						slug: storeSlug,
+						invoicePrefix: prefix,
+						isActive: true
+					})
+					.returning({ id: storesTable.id });
 
-		const [user] = await db
-			.insert(usersTable)
-			.values({
-				storeId: store.id,
-				username: username.trim(),
-				passwordHash,
-				name: name.trim(),
-				role: 'owner_admin',
-				isActive: true
-			})
-			.returning({ id: usersTable.id });
+				const [createdUser] = await tx
+					.insert(usersTable)
+					.values({
+						storeId: store.id,
+						username,
+						passwordHash,
+						name: name.trim(),
+						role: 'owner_admin',
+						isActive: true
+					})
+					.returning({ id: usersTable.id });
+
+				return { store, user: createdUser };
+			});
+			user = result.user;
+		} catch (err: any) {
+			if (err?.code === '23505') {
+				return fail(409, {
+					error: 'That store URL slug or username was just registered. Please choose another.'
+				});
+			}
+			throw err;
+		}
 
 		const sessionId = await createSession(user.id);
+		const isSecure =
+			url.protocol === 'https:' ||
+			request.headers.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ||
+			process.env.COOKIE_SECURE === 'true';
 
 		cookies.set('sessionId', sessionId, {
 			path: '/',
 			httpOnly: true,
 			sameSite: 'lax',
-			secure: !dev,
+			secure: isSecure,
 			maxAge: 60 * 60 * 24 * 7 // 7 days
 		});
 

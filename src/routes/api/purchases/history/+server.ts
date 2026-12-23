@@ -33,12 +33,21 @@ export async function GET({ url, locals }: RequestEvent) {
 			conditions.push(eq(purchasesTable.supplierId, supplierId));
 		}
 
+		const stockConditions = [
+			eq(batchesTable.productId, productId),
+			eq(batchesTable.isDeleted, false)
+		];
+		if (locals.user.storeId) {
+			stockConditions.push(eq(productsTable.storeId, locals.user.storeId));
+		}
+
 		const [stockRow] = await db
 			.select({
 				totalStock: sql<string>`COALESCE(SUM(${batchesTable.quantityRemaining}), 0)`
 			})
 			.from(batchesTable)
-			.where(eq(batchesTable.productId, productId));
+			.innerJoin(productsTable, eq(batchesTable.productId, productsTable.id))
+			.where(and(...stockConditions));
 
 		const rows = await db
 			.select({

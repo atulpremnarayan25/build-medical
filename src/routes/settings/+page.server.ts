@@ -12,14 +12,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		throw redirect(302, '/dashboard');
 	}
 
-	let store = await db.query.storesTable.findFirst({
+	const store = await db.query.storesTable.findFirst({
 		where: eq(storesTable.id, locals.user.storeId)
 	});
-	if (!store) {
-		store = await db.query.storesTable.findFirst();
-	}
 
-	let users = await db
+	const users = await db
 		.select({
 			id: usersTable.id,
 			storeId: usersTable.storeId,
@@ -31,20 +28,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})
 		.from(usersTable)
 		.where(eq(usersTable.storeId, locals.user.storeId));
-
-	if (users.length === 0) {
-		users = await db
-			.select({
-				id: usersTable.id,
-				storeId: usersTable.storeId,
-				name: usersTable.name,
-				username: usersTable.username,
-				role: usersTable.role,
-				isActive: usersTable.isActive,
-				createdAt: usersTable.createdAt
-			})
-			.from(usersTable);
-	}
 
 	return {
 		store: store || {

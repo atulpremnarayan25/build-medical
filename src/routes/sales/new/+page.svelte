@@ -12,6 +12,7 @@
 	import SalesHistoryPanel from '$lib/components/billing/SalesHistoryPanel.svelte';
 	import PatientHistoryModal from '$lib/components/billing/PatientHistoryModal.svelte';
 	import { createBarcodeScannerHandler } from '$lib/utils/barcodeScanner.js';
+	import { toLocalDateString, parsePharmaExpiryEndOfMonth } from '$lib/utils/formatters.js';
 
 	import type {
 		Product,
@@ -54,7 +55,7 @@
 	let isCustomerSelected = $derived(isWalkIn || selectedCustomer !== null);
 	let billSeries = $state<'T' | 'R'>('T');
 	let invoiceNumber = $state('T000001');
-	let date = $state(new Date().toISOString().split('T')[0]);
+	let date = $state(toLocalDateString());
 	let paymentType = $state<PaymentMethod>('cash');
 	let customerType = $state<'retail' | 'wholesale'>('retail');
 	let amountTendered = $state<number>(0);
@@ -316,6 +317,8 @@
 	}
 
 	async function handleSaveSale() {
+		if (isSaving) return;
+
 		// H1 statutory tracking & field-anchored validation
 		if (hasH1Item) {
 			h1Errors = { patient: false, prescriber: false, regNo: false };
@@ -345,17 +348,47 @@
 			return;
 		}
 
+		for (const item of items) {
+			if (!Number.isFinite(item.quantity) || item.quantity <= 0) {
+				addToast('error', `Quantity must be positive for ${item.productName}`);
+				return;
+			}
+			if (item.availableStock !== undefined && item.quantity > item.availableStock) {
+				addToast(
+					'error',
+					`Insufficient stock for ${item.productName} (Available: ${item.availableStock}, Requested: ${item.quantity})`
+				);
+				return;
+			}
+			if (!Number.isFinite(item.rate) || item.rate < 0) {
+				addToast('error', `Rate cannot be negative for ${item.productName}`);
+				return;
+			}
+			if (!Number.isFinite(item.discount) || item.discount < 0 || item.discount > 100) {
+				addToast('error', `Discount must be between 0% and 100% for ${item.productName}`);
+				return;
+			}
+		}
+
+		if (isQuoting) {
+			addToast('info', 'Calculating server totals — please wait a moment and try again.');
+			return;
+		}
+		if (quoteError || !quote) {
+			addToast('error', quoteError || 'Unable to verify invoice totals. Please refresh quote.');
+			return;
+		}
+
 		isSaving = true;
 
 		try {
+			const effectiveGrandTotal = quote.grandTotalRupees;
 			const paidNow =
-				customerType === 'retail'
-					? paymentType === 'credit'
-						? 0
-						: amountTendered > 0
-							? amountTendered
-							: grandTotal
-					: Math.min(amountTendered || 0, grandTotal);
+				paymentType === 'credit'
+					? Math.min(Math.max(amountTendered || 0, 0), effectiveGrandTotal)
+					: amountTendered > 0
+						? Math.min(amountTendered, effectiveGrandTotal)
+						: effectiveGrandTotal;
 
 			const h1Notes = hasH1Item
 				? `H1 Patient: ${patientName}; Prescriber: ${prescriberName} (${prescriberRegNo})`
@@ -368,43 +401,87 @@
 				prescriberName: prescriberName.trim() || undefined,
 				prescriberRegNo: prescriberRegNo.trim() || undefined,
 				items: items.map(toEngineLine),
-				amountPaidAtSaleRupees: paidNow > 0 ? paidNow : undefined,
+				amountPaidAtSaleRupees: paidNow,
 				paymentMethod: paymentType,
 				notes: h1Notes
 			};
 
-			const invoice = await saleService.createSale(payload);
+			const invoice: any = await saleService.createSale(payload);
 
-			// Prepare printable view data snapshot
+			// POST /api/sales returns InvoicePayload (*Rupees, quantitySoldUnits, ratePerSoldUnitRupees, lineTotalRupees).
+			// Fall back cleanly if a legacy Sale shape is ever returned.
+			const authGrand = Number(
+				invoice.grandTotalRupees ?? invoice.grandTotal ?? effectiveGrandTotal
+			);
+			const authSubtotal = Number(invoice.subtotalRupees ?? invoice.subtotal ?? subtotal);
+			const authDiscount = Number(invoice.discountRupees ?? invoice.discountTotal ?? discountTotal);
+			const authTaxable = Number(invoice.taxableTotalRupees ?? invoice.taxableTotal ?? taxableTotal);
+			const authGst = Number(invoice.gstTotalRupees ?? invoice.gstTotal ?? gstTotal);
+			const authRoundOff = Number(invoice.roundOffRupees ?? invoice.roundOff ?? roundOff);
+			const authCgst = Number((authGst / 2).toFixed(2));
+			const authSgst = Number((authGst - authCgst).toFixed(2));
+			const authTendered =
+				paymentType === 'credit' ? paidNow : amountTendered > 0 ? amountTendered : authGrand;
+
+			const cartByKey = new Map(items.map((i) => [`${i.productId}:${i.batchId}`, i]));
+			const cartByProduct = new Map(items.map((i) => [i.productId, i]));
+
 			lastCompletedSale = {
 				invoiceNumber: invoice.invoiceNumber,
-				createdAt: invoice.createdAt || new Date().toISOString(),
+				createdAt: invoice.date || invoice.createdAt || new Date().toISOString(),
 				saleType: customerType,
 				paymentMethod: paymentType,
-				subtotal: subtotal,
-				discountTotal: discountTotal,
-				taxableTotal: taxableTotal,
-				cgstTotal: cgstTotal,
-				sgstTotal: sgstTotal,
-				gstTotal: gstTotal,
-				roundOff: roundOff,
-				grandTotal: grandTotal,
-				amountTendered: amountTendered || grandTotal,
-				changeDue: changeDue,
+				subtotal: authSubtotal,
+				discountTotal: authDiscount,
+				taxableTotal: authTaxable,
+				cgstTotal: authCgst,
+				sgstTotal: authSgst,
+				gstTotal: authGst,
+				roundOff: authRoundOff,
+				grandTotal: authGrand,
+				amountTendered: authTendered,
+				changeDue: Math.max(0, Number((authTendered - authGrand).toFixed(2))),
 				customer: selectedCustomer,
-				items: items.map((i) => ({
-					productName: i.productName,
-					batchNumber: i.batchNumber,
-					expiryDate: i.expiryDate,
-					quantity: i.quantity,
-					mrp: i.mrp,
-					rate: i.rate,
-					discount: i.discount,
-					gstRate: i.gstRate,
-					hsnCode: i.hsnCode,
-					lineTotal: Number((i.quantity * i.rate * (1 - i.discount / 100)).toFixed(2)),
-					drugSchedule: i.drugSchedule
-				})),
+				items:
+					Array.isArray(invoice.items) && invoice.items.length > 0
+						? invoice.items.map((it: any) => {
+								const local =
+									cartByKey.get(`${it.productId}:${it.batchId}`) ||
+									cartByProduct.get(it.productId);
+								const qty = Number(it.quantitySoldUnits ?? it.quantity ?? local?.quantity ?? 0);
+								const rate = Number(
+									it.ratePerSoldUnitRupees ?? it.rate ?? local?.rate ?? 0
+								);
+								const lineTotal = Number(
+									it.lineTotalRupees ?? it.totalAmount ?? it.lineTotal ?? 0
+								);
+								return {
+									productName: it.productName || local?.productName || 'Product',
+									batchNumber: it.batchNo || it.batchNumber || local?.batchNumber || 'N/A',
+									expiryDate: it.expiryDate || local?.expiryDate || '',
+									quantity: qty,
+									mrp: Number(it.mrp ?? local?.mrp ?? rate),
+									rate,
+									discount: Number(it.discount ?? local?.discount ?? 0),
+									gstRate: Number(it.gstRate ?? local?.gstRate ?? 0),
+									hsnCode: it.hsnCode || local?.hsnCode || '',
+									lineTotal,
+									drugSchedule: it.drugSchedule || local?.drugSchedule
+								};
+							})
+						: items.map((i) => ({
+								productName: i.productName,
+								batchNumber: i.batchNumber,
+								expiryDate: i.expiryDate,
+								quantity: i.quantity,
+								mrp: i.mrp,
+								rate: i.rate,
+								discount: i.discount,
+								gstRate: i.gstRate,
+								hsnCode: i.hsnCode,
+								lineTotal: Number((i.quantity * i.rate * (1 - i.discount / 100)).toFixed(2)),
+								drugSchedule: i.drugSchedule
+							})),
 				patientName,
 				prescriberName,
 				prescriberRegNo
@@ -423,7 +500,7 @@
 			prescriberName = '';
 			prescriberRegNo = '';
 			h1Errors = { patient: false, prescriber: false, regNo: false };
-			date = new Date().toISOString().split('T')[0];
+			date = toLocalDateString();
 			activeItemIndex = 0;
 			await generateInvoiceNumber();
 
@@ -475,7 +552,7 @@
 	}
 
 	function setQuickTender(amount: number) {
-		amountTendered = Math.round(amount);
+		amountTendered = Number(amount.toFixed(2));
 	}
 
 	function addQuickTender(extra: number) {
@@ -563,10 +640,15 @@
 			// Check if an item with this barcode is already in the cart -> increment quantity!
 			const existingBarcodeIdx = items.findIndex((i) => (i as any).barcode === barcode);
 			if (existingBarcodeIdx >= 0) {
-				items[existingBarcodeIdx].quantity += 1;
+				const cur = items[existingBarcodeIdx];
+				if (cur.availableStock !== undefined && cur.quantity + 1 > cur.availableStock) {
+					addToast('warning', `Max available stock (${cur.availableStock}) reached for ${cur.productName}`);
+					return;
+				}
+				cur.quantity += 1;
 				items = [...items];
 				activeItemIndex = existingBarcodeIdx;
-				addToast('info', `Incremented ${items[existingBarcodeIdx].productName} qty to ${items[existingBarcodeIdx].quantity}`);
+				addToast('info', `Incremented ${cur.productName} qty to ${cur.quantity}`);
 				return;
 			}
 
@@ -580,21 +662,30 @@
 			// Check if product already in items by productId
 			const existingProdIdx = items.findIndex((i) => i.productId === product.id);
 			if (existingProdIdx >= 0) {
-				items[existingProdIdx].quantity += 1;
+				const cur = items[existingProdIdx];
+				if (cur.availableStock !== undefined && cur.quantity + 1 > cur.availableStock) {
+					addToast('warning', `Max available stock (${cur.availableStock}) reached for ${cur.productName}`);
+					return;
+				}
+				cur.quantity += 1;
 				items = [...items];
 				activeItemIndex = existingProdIdx;
-				addToast('info', `Incremented ${items[existingProdIdx].productName} qty to ${items[existingProdIdx].quantity}`);
+				addToast('info', `Incremented ${cur.productName} qty to ${cur.quantity}`);
 				return;
 			}
 
-			// Fetch active batches with FEFO sorting
+			// Fetch active batches with FEFO sorting (using pharma end-of-month expiry)
 			const allBatches = await batchService.getBatchesByProduct(product.id);
-			const sorted = allBatches.sort(
-				(a, b) => new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime()
-			);
-			const activeBatches = sorted.filter(
-				(b) => b.quantity > 0 && new Date(b.expiryDate).getTime() > Date.now()
-			);
+			const sorted = allBatches.sort((a, b) => {
+				const da = parsePharmaExpiryEndOfMonth(a.expiryDate)?.getTime() ?? 0;
+				const db = parsePharmaExpiryEndOfMonth(b.expiryDate)?.getTime() ?? 0;
+				return da - db;
+			});
+			const nowMs = Date.now();
+			const activeBatches = sorted.filter((b) => {
+				const expMs = parsePharmaExpiryEndOfMonth(b.expiryDate)?.getTime() ?? 0;
+				return b.quantity > 0 && expMs > nowMs;
+			});
 
 			if (activeBatches.length === 0) {
 				addToast('error', `No available stock for ${product.name}`);

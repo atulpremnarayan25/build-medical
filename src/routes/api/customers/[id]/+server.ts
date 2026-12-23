@@ -25,6 +25,17 @@ export async function GET({ params, locals }: RequestEvent) {
 	}
 }
 
+const ADMIN_ONLY_CUSTOMER_FIELDS = [
+	'creditLimit',
+	'creditDays',
+	'openingBalance',
+	'defaultAddAmount',
+	'defaultAddDetail',
+	'defaultLessAmount',
+	'defaultLessDetail',
+	'active'
+];
+
 export async function PATCH({ params, request, locals }: RequestEvent) {
 	try {
 		if (!locals.user) {
@@ -32,12 +43,20 @@ export async function PATCH({ params, request, locals }: RequestEvent) {
 		}
 		const input = await request.json();
 
-		if (input.creditLimit !== undefined && locals.user.role !== 'owner_admin') {
-			return errorResponse('FORBIDDEN', 'Only owner_admin can modify credit limits', 403);
+		if (
+			locals.user.role !== 'owner_admin' &&
+			ADMIN_ONLY_CUSTOMER_FIELDS.some((field) => input[field] !== undefined)
+		) {
+			return errorResponse(
+				'FORBIDDEN',
+				'Only owner_admin can modify financial or status fields on customers',
+				403
+			);
 		}
 
 		const { id } = params;
-		const customer = await customerService.getCustomer(id);
+		const storeId = locals.user.storeId || undefined;
+		const customer = await customerService.getCustomer(id, storeId);
 
 		if (!customer) {
 			return errorResponse('NOT_FOUND', 'Customer not found', 404);

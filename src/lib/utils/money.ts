@@ -21,6 +21,17 @@ export function toPaise(value: string | number): number {
 	return neg ? -paise : paise;
 }
 
+/** Safe variant of toPaise for live UI previews — returns 0 instead of throwing on partial/extra-decimal input. */
+export function tryToPaise(value: string | number | null | undefined): number {
+	if (value === null || value === undefined || value === '') return 0;
+	try {
+		return toPaise(value);
+	} catch {
+		const num = Number(value);
+		return Number.isFinite(num) ? Math.round(num * 100) : 0;
+	}
+}
+
 /** Format integer paise to decimal string e.g. "100.50". */
 export function fromPaise(paise: number): string {
 	const sign = paise < 0 ? '-' : '';

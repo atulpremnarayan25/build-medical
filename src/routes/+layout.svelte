@@ -13,9 +13,12 @@
 
 	let currentPath = $derived(page.url.pathname);
 
-	// Marketing routes have no sidebar/topbar
+	// Public routes (marketing, auth, storefront) render without the internal ERP shell
 	let isMarketing = $derived(
-		currentPath === '/' || currentPath.startsWith('/login') || currentPath.startsWith('/register')
+		currentPath === '/' ||
+			currentPath.startsWith('/login') ||
+			currentPath.startsWith('/register') ||
+			currentPath.startsWith('/shop/')
 	);
 
 	onMount(() => {

@@ -7,7 +7,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (sessionId) {
 		const user = await validateSession(sessionId);
 		if (user) {
-			event.locals.user = { ...user, active: user.isActive };
+			event.locals.user = {
+				id: user.id,
+				storeId: user.storeId,
+				name: user.name,
+				username: user.username,
+				role: user.role,
+				isActive: user.isActive,
+				active: user.isActive
+			};
 		} else {
 			event.cookies.delete('sessionId', { path: '/' });
 		}
@@ -20,7 +28,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.url.pathname === '/register' ||
 		event.url.pathname === '/api/health' ||
 		event.url.pathname.startsWith('/api/public') ||
-		event.url.pathname.startsWith('/_');
+		event.url.pathname.startsWith('/shop/') ||
+		event.url.pathname.startsWith('/api/storefront/') ||
+		event.url.pathname.startsWith('/_app/');
 	if (!isUnprotected && !event.locals.user) {
 		if (event.url.pathname.startsWith('/api/')) {
 			return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -38,25 +48,26 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Centralized RBAC: restrict administrative operations to owner_admin
 	if (event.locals.user && event.locals.user.role !== 'owner_admin') {
-		const pathname = event.url.pathname;
+		const pathname =
+			event.url.pathname.length > 1
+				? event.url.pathname.replace(/\/+$/, '')
+				: event.url.pathname;
 		const method = event.request.method;
+		const isWrite = method === 'POST' || method === 'PATCH' || method === 'PUT';
 		const isAdminOnly =
 			pathname.startsWith('/api/users') ||
 			pathname.startsWith('/api/sync') ||
 			pathname.startsWith('/api/settings/backup') ||
 			pathname.startsWith('/api/settings/network') ||
-			(method === 'POST' && pathname.startsWith('/api/settings')) ||
+			(isWrite && pathname.startsWith('/api/settings')) ||
 			pathname.startsWith('/api/reports') ||
 			pathname.startsWith('/api/inventory/adjustments') ||
 			pathname.endsWith('/cancel') ||
 			pathname.endsWith('/adjust') ||
-			(method === 'POST' && pathname === '/api/purchases') ||
-			(method === 'POST' && pathname === '/api/suppliers') ||
-			(method === 'PATCH' && pathname.startsWith('/api/suppliers')) ||
-			(method === 'POST' && pathname === '/api/products') ||
-			(method === 'PATCH' && pathname.startsWith('/api/products')) ||
-			(method === 'POST' && pathname === '/api/batches') ||
-			(method === 'PATCH' && pathname.startsWith('/api/batches')) ||
+			(isWrite && pathname.startsWith('/api/purchases')) ||
+			(isWrite && pathname.startsWith('/api/suppliers')) ||
+			(isWrite && pathname.startsWith('/api/products')) ||
+			(isWrite && pathname.startsWith('/api/batches')) ||
 			method === 'DELETE';
 
 		if (isAdminOnly) {
@@ -78,6 +89,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+	response.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
 	if (process.env.NODE_ENV === 'production') {
 		response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}

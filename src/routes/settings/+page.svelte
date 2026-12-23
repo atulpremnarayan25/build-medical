@@ -359,7 +359,7 @@
 				? 'bg-accent-light text-accent'
 				: 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}"
 			onclick={() => {
-				activeTab = 'backups';
+				setTab('backups');
 				fetchBackups();
 			}}
 		>
@@ -618,7 +618,7 @@
 											<td class="px-4 py-3 text-text-secondary">
 												<span class="inline-flex items-center gap-1">
 													{#if u.role === 'owner_admin'}
-														<Shield size={12} class="text-primary" />
+														<Shield size={12} class="text-accent" />
 														Owner / Admin
 													{:else}
 														Biller
