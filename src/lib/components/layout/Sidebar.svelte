@@ -12,7 +12,6 @@
 		Warehouse,
 		Users,
 		Truck,
-		CreditCard,
 		Undo2,
 		CreditCard,
 		BarChart3,
@@ -31,8 +30,8 @@
 	const navItems: NavItem[] = [
 		{ label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
 		{ label: 'Sales', href: '/sales', icon: ShoppingCart },
-		{ label: 'Purchases', href: '/purchases', icon: Package },
 		{ label: 'Inventory', href: '/inventory', icon: Warehouse },
+		{ label: 'Purchases', href: '/purchases', icon: Package },
 		{ label: 'Customers', href: '/customers', icon: Users },
 		{ label: 'Suppliers', href: '/suppliers', icon: Truck },
 		{ label: 'Payments', href: '/payments', icon: CreditCard },
@@ -105,9 +104,9 @@
 					<a
 						href={item.href}
 						onclick={handleNavClick}
-						class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all
+						class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors
 							{active
-							? 'bg-blue-600 text-white font-semibold shadow-xs'
+							? 'bg-sidebar-accent text-sidebar-text-active'
 							: 'text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-text-active'}
 							{isSidebarCollapsed() ? 'justify-center px-0' : ''}"
 						aria-current={active ? 'page' : undefined}

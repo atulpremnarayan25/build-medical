@@ -32,7 +32,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>MedERP — Wholesale & Retail Medical Store System</title>
+	<title>MedStock ERP</title>
 </svelte:head>
 
 {#if isMarketing}
@@ -41,9 +41,11 @@
 	</div>
 	<ToastContainer />
 {:else}
-	<div class="min-h-screen w-full flex flex-col bg-[#f8fafc] font-sans text-slate-900 selection:bg-teal-100 selection:text-teal-900">
-		<!-- Top Navigation Bar -->
-		<Navbar />
+	<div
+		class="flex h-screen w-full overflow-hidden bg-surface-secondary font-sans text-text-primary"
+	>
+		<!-- Sidebar -->
+		<Sidebar />
 
 		<div
 			class="flex min-w-0 flex-1 flex-col transition-all duration-200 ease-in-out {isSidebarCollapsed()
@@ -62,6 +64,7 @@
 		</div>
 
 		<!-- Toasts -->
+		<BottomNav />
 		<ToastContainer />
 	</div>
 {/if}

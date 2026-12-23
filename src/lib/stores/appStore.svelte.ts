@@ -24,10 +24,22 @@ if (browser) {
 	}
 }
 
-function applyTheme(_t: Theme): void {
+function applyTheme(t: Theme): void {
 	if (!browser) return;
-	document.documentElement.setAttribute('data-theme', 'light');
-	document.documentElement.classList.remove('dark');
+	const isDark =
+		t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+	if (t === 'system') {
+		document.documentElement.removeAttribute('data-theme');
+	} else {
+		document.documentElement.setAttribute('data-theme', t);
+	}
+
+	if (isDark) {
+		document.documentElement.classList.add('dark');
+	} else {
+		document.documentElement.classList.remove('dark');
+	}
 }
 
 // Getter functions
@@ -60,8 +72,8 @@ export function setPendingChanges(count: number): void {
 export function setLastSyncAt(date: string | null): void {
 	lastSyncAt = date;
 }
-export function setTheme(_newTheme?: Theme): void {
-	theme = 'light';
+export function setTheme(newTheme: Theme): void {
+	theme = newTheme;
 	if (browser) {
 		try {
 			localStorage.setItem('theme', newTheme);
@@ -72,7 +84,8 @@ export function setTheme(_newTheme?: Theme): void {
 	}
 }
 export function toggleTheme(): void {
-	setTheme('light');
+	const next = theme === 'light' ? 'dark' : 'light';
+	setTheme(next);
 }
 export function toggleSidebar(): void {
 	sidebarCollapsed = !sidebarCollapsed;

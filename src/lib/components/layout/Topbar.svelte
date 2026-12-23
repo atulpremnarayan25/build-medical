@@ -172,16 +172,16 @@
 			>
 				<!-- Avatar placeholder -->
 				<div
-					class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white shadow-2xs"
+					class="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white"
 				>
-					{user?.name && user.name !== 'Guest' ? user.name.charAt(0).toUpperCase() : 'S'}
+					{user ? user.name.charAt(0).toUpperCase() : '?'}
 				</div>
 				<div class="hidden text-left sm:block">
-					<p class="text-xs leading-tight font-semibold text-text-primary">
-						{user && user.name !== 'Guest' ? user.name : 'System Admin'}
+					<p class="text-sm leading-tight font-medium text-text-primary">
+						{user?.name ?? 'Guest'}
 					</p>
-					<p class="text-[11px] leading-tight text-text-muted capitalize">
-						{user?.role && user.role !== 'Not Logged In' ? user.role.replace(/[-_]/g, ' ') : 'Admin'}
+					<p class="text-xs leading-tight text-text-muted capitalize">
+						{user?.role?.replace(/[-_]/g, ' ') ?? 'Not logged in'}
 					</p>
 				</div>
 				<ChevronDown size={14} class="hidden text-text-muted sm:block" />
