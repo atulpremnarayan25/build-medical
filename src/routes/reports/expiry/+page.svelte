@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { PageHeader, LoadingState, Button } from '$lib/components/common/index.js';
+	import { addToast } from '$lib/stores/toastStore.svelte.js';
 	import { formatCurrency, formatDate } from '$lib/utils/formatters.js';
 	import {
 		AlertTriangle,
@@ -173,8 +174,9 @@
 
 			if (res.ok) {
 				const createdReturn = await res.json();
+				const returnRecord = createdReturn?.data ?? createdReturn;
 				returnSuccessNote = {
-					debitNoteId: createdReturn.id,
+					debitNoteId: returnRecord?.id || 'DN-PENDING',
 					returnType: 'PURCHASE RETURN / DEBIT NOTE',
 					date: new Date().toISOString(),
 					supplierName: selectedBatchForReturn.supplierName,
@@ -191,11 +193,13 @@
 				};
 				await loadReport();
 			} else {
-				const err = await res.json();
-				alert(`Failed to create return note: ${err.message || 'Unknown error'}`);
+				const err = await res.json().catch(() => ({}));
+				const errMsg = err?.error?.message || err?.message || 'Unknown error';
+				addToast('error', `Failed to create return note: ${errMsg}`);
 			}
-		} catch (e: any) {
-			alert(`Error processing return: ${e.message}`);
+		} catch (e: unknown) {
+			const msg = e instanceof Error ? e.message : 'Unexpected network error';
+			addToast('error', `Error processing return: ${msg}`);
 		} finally {
 			isSubmittingReturn = false;
 		}
@@ -336,7 +340,7 @@
 						<span class="text-[10px] font-bold tracking-wider text-danger uppercase"
 							>Expired Stock</span
 						>
-						<span class="py-0.2 rounded bg-danger-light px-1 text-[9px] font-black text-danger"
+						<span class="rounded bg-danger-light px-1 py-0.5 text-[9px] font-black text-danger"
 							>EXPIRED</span
 						>
 					</div>
@@ -359,7 +363,7 @@
 						<span class="text-[10px] font-bold tracking-wider text-danger uppercase"
 							>&lt; 30 Days</span
 						>
-						<span class="py-0.2 rounded bg-danger-light px-1 text-[9px] font-bold text-danger"
+						<span class="rounded bg-danger-light px-1 py-0.5 text-[9px] font-bold text-danger"
 							>CRITICAL</span
 						>
 					</div>
@@ -382,7 +386,7 @@
 						<span class="text-[10px] font-bold tracking-wider text-warning uppercase"
 							>30–60 Days</span
 						>
-						<span class="py-0.2 rounded bg-warning-light px-1 text-[9px] font-bold text-warning"
+						<span class="rounded bg-warning-light px-1 py-0.5 text-[9px] font-bold text-warning"
 							>HIGH RISK</span
 						>
 					</div>
@@ -406,7 +410,7 @@
 							>60–90 Days</span
 						>
 						<span
-							class="py-0.2 rounded border border-border bg-surface-secondary px-1 text-[9px] font-medium text-text-secondary"
+							class="rounded border border-border bg-surface-secondary px-1 py-0.5 text-[9px] font-medium text-text-secondary"
 							>EARLY</span
 						>
 					</div>

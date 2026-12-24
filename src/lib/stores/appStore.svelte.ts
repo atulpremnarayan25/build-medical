@@ -16,7 +16,7 @@ if (browser) {
 		const initialTheme: Theme =
 			savedTheme === 'dark' || savedTheme === 'light' || savedTheme === 'system'
 				? savedTheme
-				: 'system';
+				: 'light';
 		theme = initialTheme;
 		applyTheme(initialTheme);
 	} catch {

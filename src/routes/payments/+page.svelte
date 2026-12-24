@@ -175,7 +175,7 @@
 				type="text"
 				bind:value={searchQuery}
 				placeholder="Search by party, voucher ref, or invoice number..."
-				class="block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-accent placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="block w-full rounded-md border border-border bg-surface py-1.5 pr-3 pl-9 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			/>
 		</div>
 		<div class="flex w-full items-center gap-2 sm:w-auto">
@@ -184,7 +184,7 @@
 			>
 			<select
 				bind:value={typeFilter}
-				class="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-accent focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+				class="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
 			>
 				<option value="all">All Vouchers ({payments.length})</option>
 				<option value="received"

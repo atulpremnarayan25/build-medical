@@ -322,7 +322,7 @@
 	<!-- ON-THE-FLY CUSTOMER CREATION PROMPT (TASK 4) -->
 	{#if isQuickCreateMode}
 		<div
-			class="animate-in fade-in absolute z-50 mt-1 w-full rounded-lg border-2 border-accent bg-surface p-3 text-xs shadow-2xl ring-1 ring-black/10 duration-150 focus:outline-none"
+			class="absolute z-50 mt-1 w-full rounded-lg border-2 border-accent bg-surface p-3 text-xs shadow-2xl ring-1 ring-black/10 duration-150 focus:outline-none"
 		>
 			<div class="mb-2 flex items-center justify-between border-b border-border pb-2">
 				<div class="flex items-center gap-1.5 font-bold text-accent">

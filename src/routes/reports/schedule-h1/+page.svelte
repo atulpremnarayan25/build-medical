@@ -569,7 +569,7 @@
 										>
 										{#if row.status === 'cancelled'}
 											<span
-												class="py-0.2 rounded bg-danger-light px-1 text-[8px] font-bold tracking-wider text-danger uppercase"
+												class="rounded bg-danger-light px-1 py-0.5 text-[8px] font-bold tracking-wider text-danger uppercase"
 												>VOID</span
 											>
 										{/if}
@@ -619,19 +619,19 @@
 										>
 										{#if row.drugSchedule === 'H1'}
 											<span
-												class="py-0.2 inline-block shrink-0 rounded border border-danger/30 bg-danger-light px-1 text-[9px] font-black text-danger"
+												class="inline-block shrink-0 rounded border border-danger/30 bg-danger-light px-1 py-0.5 text-[9px] font-black text-danger"
 											>
 												H1
 											</span>
 										{:else if row.drugSchedule === 'X'}
 											<span
-												class="py-0.2 inline-block shrink-0 rounded border border-schedule-h1/30 bg-schedule-h1-light px-1 text-[9px] font-black text-schedule-h1"
+												class="inline-block shrink-0 rounded border border-schedule-h1/30 bg-schedule-h1-light px-1 py-0.5 text-[9px] font-black text-schedule-h1"
 											>
 												X
 											</span>
 										{:else}
 											<span
-												class="py-0.2 inline-block shrink-0 rounded border border-warning/30 bg-warning-light px-1 text-[9px] font-bold text-warning"
+												class="inline-block shrink-0 rounded border border-warning/30 bg-warning-light px-1 py-0.5 text-[9px] font-bold text-warning"
 											>
 												H
 											</span>

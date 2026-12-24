@@ -7,13 +7,6 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies for native Node addons
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 \
-    make \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
-
 # Install npm dependencies
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -46,6 +39,7 @@ COPY --from=builder /app/package-lock.json ./package-lock.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/migrations-pg ./migrations-pg
 COPY --from=builder /app/src/lib/server/db ./src/lib/server/db
 COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json

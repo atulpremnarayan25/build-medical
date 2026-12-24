@@ -1,7 +1,5 @@
+import 'dotenv/config';
 import { createBackup } from '../src/lib/server/backup/engine.js';
-import dotenv from 'dotenv';
-
-dotenv.config();
 
 async function main() {
 	console.log('======================================================================');

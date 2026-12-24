@@ -253,7 +253,7 @@ export class DbLedgerRepository implements LedgerRepository {
 				});
 			}
 
-			// Purchase Returns (Dr: Returned goods reduce vendor payable debt)
+			// Purchase Returns (Dr: Returned goods reduce vendor payable debt — includes unlinked opening-stock debit notes)
 			const rawReturns = await this._db
 				.select({
 					id: returnsTable.id,
@@ -263,13 +263,13 @@ export class DbLedgerRepository implements LedgerRepository {
 					totalAmount: sql<string>`COALESCE(SUM(CAST(${returnItemsTable.lineAmount} AS NUMERIC)), 0)`
 				})
 				.from(returnsTable)
-				.innerJoin(purchasesTable, eq(returnsTable.originalPurchaseId, purchasesTable.id))
+				.leftJoin(purchasesTable, eq(returnsTable.originalPurchaseId, purchasesTable.id))
 				.leftJoin(returnItemsTable, eq(returnsTable.id, returnItemsTable.returnId))
 				.where(
 					and(
-						eq(purchasesTable.supplierId, partyId),
 						eq(returnsTable.returnType, 'purchase_return'),
-						ne(purchasesTable.status, 'cancelled')
+						sql`COALESCE(${returnsTable.supplierId}, ${purchasesTable.supplierId}) = ${partyId}`,
+						sql`(${purchasesTable.id} IS NULL OR ${purchasesTable.status} != 'cancelled')`
 					)
 				)
 				.groupBy(

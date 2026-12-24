@@ -39,7 +39,7 @@
 
 	const variantClasses: Record<ButtonVariant, string> = {
 		primary:
-			'bg-accent text-white shadow-xs hover:bg-accent-hover active:bg-accent-hover/90 disabled:bg-accent/50 border border-accent/20',
+			'bg-accent-solid text-white shadow-xs hover:bg-accent-solid-hover active:bg-accent-solid-hover/90 disabled:bg-accent-solid/50 border border-accent-solid/20',
 		secondary:
 			'bg-surface text-text-primary border border-border shadow-xs hover:bg-surface-hover hover:border-border-strong disabled:opacity-50',
 		outline:

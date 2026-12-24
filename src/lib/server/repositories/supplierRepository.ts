@@ -23,8 +23,10 @@ export class DbSupplierRepository implements SupplierRepository {
 				SELECT SUM(CAST(ri.line_amount AS NUMERIC))
 				FROM returns r
 				JOIN return_items ri ON r.id = ri.return_id
-				JOIN purchases p ON r.original_purchase_id = p.id
-				WHERE p.supplier_id = suppliers.id AND r.return_type = 'purchase_return' AND p.status != 'cancelled'
+				LEFT JOIN purchases p ON r.original_purchase_id = p.id
+				WHERE COALESCE(r.supplier_id, p.supplier_id) = suppliers.id
+					AND r.return_type = 'purchase_return'
+					AND (p.id IS NULL OR p.status != 'cancelled')
 			), 0)
 		)`;
 	}

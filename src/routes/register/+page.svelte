@@ -85,7 +85,7 @@
 					>
 						{#if form?.error}
 							<div
-								class="animate-in fade-in-0 rounded-lg border border-danger/30 bg-danger-light/50 p-3 text-xs font-medium text-danger duration-150"
+								class="rounded-lg border border-danger/30 bg-danger-light/50 p-3 text-xs font-medium text-danger duration-150"
 							>
 								{form.error}
 							</div>

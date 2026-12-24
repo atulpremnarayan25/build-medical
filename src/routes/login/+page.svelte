@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import type { ActionData } from './$types';
 	import { Button } from '$lib/components/common';
 	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
@@ -8,6 +9,7 @@
 	let { form }: { form: ActionData } = $props();
 	let submitting = $state(false);
 	let showPassword = $state(false);
+	let redirectTo = $derived(page.url.searchParams.get('redirectTo') || '');
 </script>
 
 <svelte:head>
@@ -47,9 +49,12 @@
 						}}
 						class="space-y-4"
 					>
+						{#if redirectTo}
+							<input type="hidden" name="redirectTo" value={redirectTo} />
+						{/if}
 						{#if form?.error}
 							<div
-								class="animate-in fade-in-0 rounded-lg border border-danger/30 bg-danger-light/50 p-3 text-xs font-medium text-danger duration-150"
+								class="rounded-lg border border-danger/30 bg-danger-light/50 p-3 text-xs font-medium text-danger"
 							>
 								{form.error}
 							</div>

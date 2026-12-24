@@ -953,7 +953,7 @@
 				<span>Hold (F6)</span>
 				{#if heldBills.length > 0}
 					<span
-						class="py-0.2 rounded-full border border-warning/20 bg-warning-light px-1.5 font-mono text-[10px] font-bold text-warning"
+						class="rounded-full border border-warning/20 bg-warning-light px-1.5 py-0.5 font-mono text-[10px] font-bold text-warning"
 					>
 						{heldBills.length}
 					</span>
@@ -1193,7 +1193,7 @@
 						<Clock size={12} class="text-accent" />
 						<span>Sales History & Rates</span>
 						<span
-							class="py-0.2 rounded border border-border bg-surface px-1.5 font-mono text-[10px]"
+							class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px]"
 						>
 							{showSalesHistory ? 'Hide ▲' : 'Show ▼'}
 						</span>

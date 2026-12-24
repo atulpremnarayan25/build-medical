@@ -1,9 +1,11 @@
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
 import { spawn } from 'child_process';
-import { getPgliteClient, isUsingPglite } from '../db/index.js';
+import { once } from 'events';
+import { getPgliteClient, initializeDatabase, isUsingPgliteMode } from '../db/index.js';
 
 export interface BackupMeta {
 	filename: string;
@@ -29,6 +31,37 @@ export interface RestoreResult {
 const DEFAULT_BACKUPS_DIR = path.resolve('backups');
 const BACKUP_PREFIX = 'medstock_backup_';
 const MAX_BACKUP_RETENTION = 30;
+
+// PostgreSQL OIDs for type-accurate literal formatting
+const PG_OID_BYTEA = 17;
+const PG_OID_JSON = 114;
+const PG_OID_JSONB = 3802;
+
+// Topological FK priority order; any newer public tables are appended automatically.
+// Note: `sessions` is intentionally excluded so ephemeral bearer session tokens are never leaked to disk.
+const TABLE_TOPOLOGICAL_PRIORITY = [
+	'stores',
+	'users',
+	'settings',
+	'invoice_sequences',
+	'suppliers',
+	'customers',
+	'products',
+	'product_units',
+	'purchases',
+	'batches',
+	'purchase_items',
+	'sales',
+	'sale_items',
+	'payments',
+	'returns',
+	'return_items',
+	'batch_stock_events',
+	'audit_log',
+	'sync_outbox'
+] as const;
+
+const EXCLUDED_BACKUP_TABLES = new Set(['_pglite_migrations', '_mederp_migrations', 'sessions']);
 
 function formatBytes(bytes: number): string {
 	if (bytes === 0) return '0 B';
@@ -130,7 +163,6 @@ export function listBackups(targetDir = DEFAULT_BACKUPS_DIR): BackupMeta[] {
 		}
 	}
 
-	// Sort newest first
 	backups.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 	return backups;
 }
@@ -151,8 +183,9 @@ export function pruneOldBackups(
 			try {
 				fs.unlinkSync(old.path);
 				purged.push(old.filename);
-			} catch (err: any) {
-				console.warn(`Failed to delete old backup ${old.filename}:`, err.message);
+			} catch (err: unknown) {
+				const msg = err instanceof Error ? err.message : String(err);
+				console.warn(`Failed to delete old backup ${old.filename}:`, msg);
 			}
 		}
 	}
@@ -160,97 +193,202 @@ export function pruneOldBackups(
 	return purged;
 }
 
-const PGLITE_BACKUP_TABLES = [
-	'stores',
-	'users',
-	'sessions',
-	'settings',
-	'invoice_sequences',
-	'suppliers',
-	'customers',
-	'products',
-	'product_units',
-	'purchases',
-	'batches',
-	'purchase_items',
-	'sales',
-	'sale_items',
-	'payments',
-	'returns',
-	'return_items',
-	'batch_stock_events',
-	'audit_log',
-	'sync_outbox'
-] as const;
-
-function escapeSqlLiteral(val: unknown): string {
-	if (val === null || val === undefined) return 'NULL';
-	if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
-	if (typeof val === 'number' || typeof val === 'bigint') return String(val);
-	if (val instanceof Date) return `'${val.toISOString().replace(/'/g, "''")}'`;
-	if (typeof val === 'object') {
-		return `'${JSON.stringify(val).replace(/'/g, "''")}'::jsonb`;
-	}
-	return `'${String(val).replace(/'/g, "''")}'`;
+function sanitizePgString(raw: string): string {
+	return raw.replaceAll('\0', '').replaceAll("'", "''");
 }
 
-async function dumpPgliteSql(): Promise<string> {
+export function escapeSqlLiteral(val: unknown, dataTypeID?: number): string {
+	if (val === null || val === undefined) return 'NULL';
+
+	// JSON / JSONB columns must ALWAYS serialize through JSON.stringify, even when
+	// the parsed JS value is a primitive string ("INV"), number (30), boolean (true), or array.
+	if (dataTypeID === PG_OID_JSON || dataTypeID === PG_OID_JSONB) {
+		const castType = dataTypeID === PG_OID_JSON ? 'json' : 'jsonb';
+		const jsonText = JSON.stringify(val) ?? 'null';
+		return `'${sanitizePgString(jsonText)}'::${castType}`;
+	}
+
+	// Binary bytea columns or Buffer / Uint8Array instances
+	if (dataTypeID === PG_OID_BYTEA || val instanceof Uint8Array || Buffer.isBuffer(val)) {
+		const buf =
+			val instanceof Uint8Array || Buffer.isBuffer(val)
+				? Buffer.from(val)
+				: Buffer.from(String(val), 'utf-8');
+		return `'\\x${buf.toString('hex')}'::bytea`;
+	}
+
+	if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+
+	if (typeof val === 'bigint') return String(val);
+
+	if (typeof val === 'number') {
+		if (!Number.isFinite(val)) return "'NaN'::numeric";
+		return String(val);
+	}
+
+	if (val instanceof Date) {
+		if (Number.isNaN(val.getTime())) return 'NULL';
+		return `'${sanitizePgString(val.toISOString())}'`;
+	}
+
+	if (Array.isArray(val)) {
+		if (val.length === 0) return `'{}'`;
+		return `ARRAY[${val.map((item) => escapeSqlLiteral(item)).join(', ')}]`;
+	}
+
+	if (typeof val === 'object') {
+		return `'${sanitizePgString(JSON.stringify(val) ?? '{}')}'::jsonb`;
+	}
+
+	return `'${sanitizePgString(String(val))}'`;
+}
+
+async function writeChunk(stream: NodeJS.WritableStream, chunk: string): Promise<void> {
+	if (!stream.write(chunk)) {
+		await once(stream, 'drain');
+	}
+}
+
+async function streamPgliteBackupToGzip(fullPath: string): Promise<void> {
+	await initializeDatabase();
 	const pglite = getPgliteClient();
 	if (!pglite) {
 		throw new Error('Embedded PGlite client is not initialized');
 	}
 
-	const lines: string[] = [
-		'-- MedStock ERP Embedded PostgreSQL (PGlite) Backup Dump',
-		`-- Generated at ${new Date().toISOString()}`,
-		"SET client_encoding = 'UTF8';",
-		'SET standard_conforming_strings = on;',
-		''
-	];
+	const tablesRes = await pglite.query<{ tablename: string }>(`
+		SELECT tablename
+		FROM pg_catalog.pg_tables
+		WHERE schemaname = 'public'
+		ORDER BY tablename ASC;
+	`);
+	const discovered = tablesRes.rows
+		.map((r) => r.tablename)
+		.filter((t) => !EXCLUDED_BACKUP_TABLES.has(t));
 
-	const migrationsDir = path.resolve(process.cwd(), 'migrations-pg');
-	if (fs.existsSync(migrationsDir)) {
-		lines.push('-- Schema Reference DDL (commented during data snapshot restore)');
-		for (const mf of fs
-			.readdirSync(migrationsDir)
-			.filter((f) => f.endsWith('.sql'))
-			.sort()) {
-			const ddl = fs.readFileSync(path.join(migrationsDir, mf), 'utf-8');
-			for (const ddlLine of ddl.split('\n')) {
-				lines.push(`-- [DDL:${mf}] ${ddlLine}`);
+	const priorityIndex = new Map<string, number>(
+		TABLE_TOPOLOGICAL_PRIORITY.map((name, idx) => [name, idx])
+	);
+	discovered.sort((a, b) => {
+		const pa = priorityIndex.get(a) ?? Number.MAX_SAFE_INTEGER;
+		const pb = priorityIndex.get(b) ?? Number.MAX_SAFE_INTEGER;
+		if (pa !== pb) return pa - pb;
+		return a.localeCompare(b);
+	});
+
+	const gzip = zlib.createGzip({ level: 6 });
+	const output = fs.createWriteStream(fullPath, { mode: 0o600 });
+	gzip.pipe(output);
+
+	let streamErr: Error | null = null;
+	gzip.on('error', (e) => {
+		streamErr = e;
+	});
+	output.on('error', (e) => {
+		streamErr = e;
+	});
+
+	try {
+		await writeChunk(
+			gzip,
+			[
+				'-- MedStock ERP Embedded PostgreSQL (PGlite) Backup Dump',
+				`-- Generated at ${new Date().toISOString()}`,
+				"SET client_encoding = 'UTF8';",
+				'SET standard_conforming_strings = on;',
+				''
+			].join('\n')
+		);
+
+		const migrationsDir = path.resolve(process.cwd(), 'migrations-pg');
+		if (fs.existsSync(migrationsDir)) {
+			await writeChunk(gzip, '-- Schema Reference DDL\n');
+			for (const mf of fs
+				.readdirSync(migrationsDir)
+				.filter((f) => f.endsWith('.sql'))
+				.sort()) {
+				const ddl = fs.readFileSync(path.join(migrationsDir, mf), 'utf-8');
+				const commented = ddl
+					.split('\n')
+					.map((line) => `-- [DDL:${mf}] ${line}`)
+					.join('\n');
+				await writeChunk(gzip, commented + '\n');
+			}
+			await writeChunk(gzip, '\n');
+		}
+
+		await writeChunk(gzip, 'BEGIN;\n');
+		if (discovered.length > 0) {
+			const truncateList = discovered.map((t) => `"${t.replace(/"/g, '""')}"`).join(', ');
+			await writeChunk(gzip, `TRUNCATE TABLE ${truncateList} CASCADE;\n\n`);
+		}
+
+		const PAGE_SIZE = 500;
+		for (const table of discovered) {
+			const quotedTable = `"${table.replace(/"/g, '""')}"`;
+			let offset = 0;
+			let headerWritten = false;
+
+			while (true) {
+				if (streamErr) throw streamErr;
+				const res = await pglite.query<Record<string, unknown>>(
+					`SELECT * FROM ${quotedTable} LIMIT ${PAGE_SIZE} OFFSET ${offset};`
+				);
+				if (res.rows.length === 0) break;
+
+				const fields = res.fields;
+				const quotedCols = fields.map((f) => `"${f.name.replace(/"/g, '""')}"`).join(', ');
+
+				if (!headerWritten) {
+					await writeChunk(gzip, `-- Data for table: ${table}\n`);
+					headerWritten = true;
+				}
+
+				const batchLines: string[] = [];
+				for (const row of res.rows) {
+					const values = fields.map((f) => escapeSqlLiteral(row[f.name], f.dataTypeID)).join(', ');
+					batchLines.push(`INSERT INTO ${quotedTable} (${quotedCols}) VALUES (${values});`);
+				}
+				await writeChunk(gzip, batchLines.join('\n') + '\n');
+
+				if (res.rows.length < PAGE_SIZE) break;
+				offset += PAGE_SIZE;
+			}
+
+			if (headerWritten) {
+				await writeChunk(gzip, '\n');
 			}
 		}
-		lines.push('');
+
+		await writeChunk(gzip, 'COMMIT;\n');
+		gzip.end();
+		await once(output, 'finish');
+		if (streamErr) throw streamErr;
+	} catch (err) {
+		gzip.destroy();
+		output.destroy();
+		throw err;
 	}
+}
 
-	lines.push('BEGIN;');
-	const truncateList = PGLITE_BACKUP_TABLES.map((t) => `"${t}"`).join(', ');
-	lines.push(`TRUNCATE TABLE ${truncateList} CASCADE;`);
-	lines.push('');
+async function gunzipFileToString(filePath: string): Promise<string> {
+	return new Promise<string>((resolve, reject) => {
+		const chunks: Buffer[] = [];
+		const input = fs.createReadStream(filePath);
+		const gunzip = zlib.createGunzip();
 
-	for (const table of PGLITE_BACKUP_TABLES) {
-		const res = await pglite.query<Record<string, unknown>>(`SELECT * FROM "${table}";`);
-		if (res.rows.length === 0) continue;
+		input.on('error', (e) => reject(new Error(`Backup read error: ${e.message}`)));
+		gunzip.on('error', (e) => reject(new Error(`Backup decompression error: ${e.message}`)));
+		gunzip.on('data', (chunk: Buffer) => chunks.push(chunk));
+		gunzip.on('end', () => resolve(Buffer.concat(chunks).toString('utf-8')));
 
-		const cols = res.fields.map((f) => f.name);
-		const quotedCols = cols.map((c) => `"${c.replace(/"/g, '""')}"`).join(', ');
-
-		lines.push(`-- Data for table: ${table} (${res.rows.length} rows)`);
-		for (const row of res.rows) {
-			const values = cols.map((c) => escapeSqlLiteral(row[c])).join(', ');
-			lines.push(`INSERT INTO "${table}" (${quotedCols}) VALUES (${values});`);
-		}
-		lines.push('');
-	}
-
-	lines.push('COMMIT;');
-	lines.push('');
-	return lines.join('\n');
+		input.pipe(gunzip);
+	});
 }
 
 /**
  * Create a timestamped, gzip-compressed PostgreSQL database dump
- * into ./backups/medstock_backup_YYYY-MM-DD_HHMMSS_xxxx.sql.gz
+ * into ./backups/medstock_backup_YYYY-MM-DD_HHMM.sql.gz
  */
 export async function createBackup(
 	targetDir = DEFAULT_BACKUPS_DIR,
@@ -269,11 +407,9 @@ export async function createBackup(
 	}
 	const fullPath = path.join(targetDir, filename);
 
-	if (isUsingPglite) {
+	if (isUsingPgliteMode()) {
 		try {
-			const sqlDump = await dumpPgliteSql();
-			const compressed = zlib.gzipSync(Buffer.from(sqlDump, 'utf-8'), { level: 9 });
-			fs.writeFileSync(fullPath, compressed);
+			await streamPgliteBackupToGzip(fullPath);
 			const stats = fs.statSync(fullPath);
 			const purged = pruneOldBackups(targetDir, retention);
 			const remaining = listBackups(targetDir).length;
@@ -298,13 +434,14 @@ export async function createBackup(
 	const dbUrl = getDatabaseUrl();
 
 	return new Promise<BackupResult>((resolve, reject) => {
-		const pgDump = spawn('pg_dump', ['--clean', '--if-exists', '--no-owner', '--no-privileges'], {
-			env: buildPgEnv(dbUrl),
-			stdio: ['ignore', 'pipe', 'pipe']
-		});
+		const pgDump = spawn(
+			'pg_dump',
+			['--clean', '--if-exists', '--no-owner', '--no-privileges', '--column-inserts'],
+			{ env: buildPgEnv(dbUrl), stdio: ['ignore', 'pipe', 'pipe'] }
+		);
 
-		const gzip = zlib.createGzip({ level: 9 });
-		const output = fs.createWriteStream(fullPath);
+		const gzip = zlib.createGzip({ level: 6 });
+		const output = fs.createWriteStream(fullPath, { mode: 0o600 });
 
 		let dumpError = '';
 		let dumpExitCode: number | null = null;
@@ -354,7 +491,7 @@ export async function createBackup(
 					purgedFiles: purged,
 					totalRemaining: remaining
 				});
-			} catch (e: any) {
+			} catch (e: unknown) {
 				removeFileIfExists(fullPath);
 				reject(e);
 			}
@@ -400,7 +537,7 @@ export async function createBackup(
 }
 
 /**
- * Restore a selected .sql.gz backup file into PostgreSQL.
+ * Restore a selected .sql.gz backup file into PostgreSQL / embedded PGlite.
  */
 export async function restoreBackup(
 	selectedPath?: string,
@@ -413,7 +550,7 @@ export async function restoreBackup(
 		if (existing.length === 0) {
 			throw new Error('No backups found in ./backups directory to restore.');
 		}
-		backupFile = existing[0].path; // Latest backup
+		backupFile = existing[0].path;
 	} else {
 		backupFile = assertInsideDirectory(backupFile, baseDir);
 	}
@@ -424,14 +561,37 @@ export async function restoreBackup(
 
 	const filename = path.basename(backupFile);
 
-	if (isUsingPglite && !databaseUrl) {
+	if (isUsingPgliteMode() && !databaseUrl) {
+		await initializeDatabase();
 		const pglite = getPgliteClient();
 		if (!pglite) {
 			throw new Error('Embedded PGlite client is not initialized');
 		}
-		const compressed = fs.readFileSync(backupFile);
-		const sqlDump = zlib.gunzipSync(compressed).toString('utf-8');
-		await pglite.exec(sqlDump);
+
+		const sqlDump = await gunzipFileToString(backupFile);
+
+		if (/^COPY\s+.+\s+FROM\s+stdin;/im.test(sqlDump) || /^\\[a-zA-Z]/m.test(sqlDump)) {
+			throw new Error(
+				'Incompatible pg_dump COPY/psql meta-command format for embedded PGlite restore. Generate dumps with --column-inserts or restore into standalone PostgreSQL via psql.'
+			);
+		}
+
+		const hasExplicitTx = /^\s*BEGIN\s*;/im.test(sqlDump);
+		if (!hasExplicitTx) {
+			await pglite.exec('BEGIN;');
+		}
+		try {
+			await pglite.exec(sqlDump);
+			if (!hasExplicitTx) {
+				await pglite.exec('COMMIT;');
+			}
+		} catch (err) {
+			// CRITICAL: Always roll back on failure so the shared PGlite connection
+			// is never left trapped in SQLSTATE 25P02 (aborted transaction block).
+			await pglite.exec('ROLLBACK;').catch(() => {});
+			throw err;
+		}
+
 		return {
 			success: true,
 			restoredFile: filename,
@@ -464,7 +624,6 @@ export async function restoreBackup(
 		input.on('error', (err) => fail(new Error(`Backup read error: ${err.message}`)));
 		gunzip.on('error', (err) => fail(new Error(`Backup decompression error: ${err.message}`)));
 		psql.stdin.on('error', (err) => {
-			// EPIPE happens if psql exits early; let the close handler report stderr
 			if ((err as NodeJS.ErrnoException).code !== 'EPIPE') {
 				fail(new Error(`psql input error: ${err.message}`));
 			}

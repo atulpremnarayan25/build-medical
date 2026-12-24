@@ -1,5 +1,5 @@
 import { db } from '../db/index.js';
-import { usersTable, sessionsTable } from '../db/schema.js';
+import { usersTable, sessionsTable, storesTable } from '../db/schema.js';
 import { eq, lt } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -20,33 +20,45 @@ export async function createSession(userId: string) {
 }
 
 export async function validateSession(sessionId: string) {
-	const session = await db.query.sessionsTable.findFirst({
-		where: eq(sessionsTable.id, sessionId)
-	});
+	const [row] = await db
+		.select({
+			sessionId: sessionsTable.id,
+			expiresAt: sessionsTable.expiresAt,
+			id: usersTable.id,
+			storeId: usersTable.storeId,
+			name: usersTable.name,
+			username: usersTable.username,
+			role: usersTable.role,
+			isActive: usersTable.isActive,
+			createdAt: usersTable.createdAt,
+			storeIsActive: storesTable.isActive
+		})
+		.from(sessionsTable)
+		.innerJoin(usersTable, eq(sessionsTable.userId, usersTable.id))
+		.innerJoin(storesTable, eq(usersTable.storeId, storesTable.id))
+		.where(eq(sessionsTable.id, sessionId))
+		.limit(1);
 
-	if (!session) return null;
+	if (!row) return null;
 
-	if (Date.now() >= session.expiresAt.getTime()) {
+	if (Date.now() >= row.expiresAt.getTime()) {
 		await db.delete(sessionsTable).where(eq(sessionsTable.id, sessionId));
 		return null;
 	}
 
-	const user = await db.query.usersTable.findFirst({
-		where: eq(usersTable.id, session.userId),
-		columns: {
-			id: true,
-			storeId: true,
-			name: true,
-			username: true,
-			role: true,
-			isActive: true,
-			createdAt: true
-		}
-	});
+	if (!row.isActive || !row.storeIsActive) {
+		return null;
+	}
 
-	if (!user || !user.isActive) return null;
-
-	return user;
+	return {
+		id: row.id,
+		storeId: row.storeId,
+		name: row.name,
+		username: row.username,
+		role: row.role,
+		isActive: row.isActive,
+		createdAt: row.createdAt
+	};
 }
 
 export async function invalidateSession(sessionId: string) {

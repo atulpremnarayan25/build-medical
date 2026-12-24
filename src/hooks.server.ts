@@ -38,10 +38,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 				headers: { 'Content-Type': 'application/json' }
 			});
 		}
+		const targetPath = `${event.url.pathname}${event.url.search}`;
+		const loginLocation =
+			event.url.pathname !== '/dashboard' &&
+			targetPath.startsWith('/') &&
+			!targetPath.startsWith('//')
+				? `/login?redirectTo=${encodeURIComponent(targetPath)}`
+				: '/login';
 		return new Response(null, {
 			status: 302,
 			headers: {
-				location: '/login'
+				location: loginLocation
 			}
 		});
 	}

@@ -53,7 +53,9 @@ export const storesTable = pgTable(
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
 		name: text('name').notNull(),
-		slug: text('slug').notNull().default('main-store'),
+		slug: text('slug')
+			.notNull()
+			.default(sql`'store-' || substr(gen_random_uuid()::text, 1, 8)`),
 		description: text('description'),
 		logoUrl: text('logo_url'),
 		bannerUrl: text('banner_url'),
@@ -437,17 +439,23 @@ export const paymentsTable = pgTable(
 );
 
 /** §12 returns + return_items — same sync rationale as payments. */
-export const returnsTable = pgTable('returns', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	returnType: text('return_type').notNull(), // sales_return|purchase_return
-	originalSaleId: uuid('original_sale_id').references(() => salesTable.id),
-	originalPurchaseId: uuid('original_purchase_id').references(() => purchasesTable.id),
-	reason: text('reason').notNull(),
-	approvedBy: uuid('approved_by').references(() => usersTable.id),
-	createdBy: uuid('created_by').references(() => usersTable.id),
-	...createdAt,
-	...syncColumns
-});
+export const returnsTable = pgTable(
+	'returns',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		storeId: uuid('store_id').references(() => storesTable.id),
+		supplierId: uuid('supplier_id').references(() => suppliersTable.id),
+		returnType: text('return_type').notNull(), // sales_return|purchase_return
+		originalSaleId: uuid('original_sale_id').references(() => salesTable.id),
+		originalPurchaseId: uuid('original_purchase_id').references(() => purchasesTable.id),
+		reason: text('reason').notNull(),
+		approvedBy: uuid('approved_by').references(() => usersTable.id),
+		createdBy: uuid('created_by').references(() => usersTable.id),
+		...createdAt,
+		...syncColumns
+	},
+	(t) => [index('returns_store_idx').on(t.storeId), index('returns_supplier_idx').on(t.supplierId)]
+);
 
 export const returnItemsTable = pgTable(
 	'return_items',

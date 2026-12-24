@@ -31,6 +31,8 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       ORIGIN: ${ORIGIN:-https://localhost}
+      ADDRESS_HEADER: x-forwarded-for
+      PROTOCOL_HEADER: x-forwarded-proto
       DATABASE_URL: postgresql://${POSTGRES_USER:-mederp_prod}:${POSTGRES_PASSWORD:-mederp_secure_password}@postgres:5432/${POSTGRES_DB:-mederp_prod}
       DB_POOL_MAX: ${DB_POOL_MAX:-20}
       DB_IDLE_TIMEOUT: ${DB_IDLE_TIMEOUT:-20}

@@ -637,7 +637,7 @@
 {#if searchModalOpen}
 	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
 		<div
-			class="animate-in fade-in zoom-in-95 w-full max-w-2xl rounded-2xl border border-border bg-surface p-5 shadow-2xl duration-150"
+			class="w-full max-w-2xl rounded-2xl border border-border bg-surface p-5 shadow-2xl duration-150"
 		>
 			<div class="mb-4 flex items-center justify-between border-b border-border pb-3">
 				<div>
@@ -675,7 +675,7 @@
 {#if batchModalOpen && selectedProductForBatch}
 	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
 		<div
-			class="animate-in fade-in zoom-in-95 w-full max-w-xl rounded-2xl border border-border bg-surface p-5 shadow-2xl duration-150"
+			class="w-full max-w-xl rounded-2xl border border-border bg-surface p-5 shadow-2xl duration-150"
 		>
 			<div class="flex items-start justify-between border-b border-border pb-3">
 				<div>

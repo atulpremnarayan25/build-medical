@@ -1,8 +1,6 @@
+import 'dotenv/config';
 import { restoreBackup, listBackups } from '../src/lib/server/backup/engine.js';
-import dotenv from 'dotenv';
 import path from 'path';
-
-dotenv.config();
 
 async function main() {
 	console.log('======================================================================');

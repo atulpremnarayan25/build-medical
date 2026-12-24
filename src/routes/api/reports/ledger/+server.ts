@@ -220,7 +220,7 @@ export async function GET(event: RequestEvent) {
 					)
 				);
 
-			// Purchase Returns (Dr: Returned goods reduce vendor payable debt)
+			// Purchase Returns (Dr: Returned goods reduce vendor payable debt — includes unlinked opening-stock debit notes)
 			const returns = await db
 				.select({
 					id: returnsTable.id,
@@ -229,15 +229,16 @@ export async function GET(event: RequestEvent) {
 					type: sql`'return'`,
 					debit: sql`COALESCE(SUM(CAST(${returnItemsTable.lineAmount} AS NUMERIC)), 0)`,
 					credit: sql`0`,
-					particulars: sql`'Purchase Return - Bill #' || COALESCE(${purchasesTable.supplierInvoiceRef}, 'Direct')`
+					particulars: sql`'Purchase Return - Bill #' || COALESCE(${purchasesTable.supplierInvoiceRef}, 'Opening/Batch Stock')`
 				})
 				.from(returnsTable)
-				.innerJoin(purchasesTable, eq(returnsTable.originalPurchaseId, purchasesTable.id))
+				.leftJoin(purchasesTable, eq(returnsTable.originalPurchaseId, purchasesTable.id))
 				.leftJoin(returnItemsTable, eq(returnsTable.id, returnItemsTable.returnId))
 				.where(
 					and(
-						eq(purchasesTable.supplierId, partyId),
-						eq(returnsTable.returnType, 'purchase_return')
+						eq(returnsTable.returnType, 'purchase_return'),
+						sql`COALESCE(${returnsTable.supplierId}, ${purchasesTable.supplierId}) = ${partyId}`,
+						sql`(${purchasesTable.id} IS NULL OR ${purchasesTable.status} != 'cancelled')`
 					)
 				)
 				.groupBy(returnsTable.id, returnsTable.createdAt, purchasesTable.supplierInvoiceRef);
@@ -284,7 +285,7 @@ export async function GET(event: RequestEvent) {
 					gstin: suppliersTable.gstin,
 					totalPurchases: sql`COALESCE((SELECT SUM(CAST(total_amount AS NUMERIC)) FROM purchases WHERE purchases.supplier_id = ${suppliersTable.id} AND purchases.status != 'cancelled'), 0)`,
 					totalPaid: sql`COALESCE((SELECT SUM(CAST(amount AS NUMERIC)) FROM payments WHERE payments.supplier_id = ${suppliersTable.id} AND payments.direction = 'supplier_payment'), 0)`,
-					totalReturns: sql`COALESCE((SELECT SUM(CAST(ri.line_amount AS NUMERIC)) FROM returns r JOIN return_items ri ON r.id = ri.return_id JOIN purchases p ON r.original_purchase_id = p.id WHERE p.supplier_id = ${suppliersTable.id} AND r.return_type = 'purchase_return'), 0)`
+					totalReturns: sql`COALESCE((SELECT SUM(CAST(ri.line_amount AS NUMERIC)) FROM returns r JOIN return_items ri ON r.id = ri.return_id LEFT JOIN purchases p ON r.original_purchase_id = p.id WHERE COALESCE(r.supplier_id, p.supplier_id) = ${suppliersTable.id} AND r.return_type = 'purchase_return' AND (p.id IS NULL OR p.status != 'cancelled')), 0)`
 				})
 				.from(suppliersTable)
 				.where(eq(suppliersTable.storeId, event.locals.user.storeId));

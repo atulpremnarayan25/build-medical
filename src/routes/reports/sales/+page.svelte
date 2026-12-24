@@ -405,7 +405,7 @@
 								</a>
 								{#if sale.status === 'cancelled'}
 									<span
-										class="py-0.2 mt-0.5 inline-block rounded bg-danger-light px-1 text-[9px] font-bold tracking-wider text-danger uppercase"
+										class="mt-0.5 inline-block rounded bg-danger-light px-1 py-0.5 text-[9px] font-bold tracking-wider text-danger uppercase"
 									>
 										VOID / CANCELLED
 									</span>

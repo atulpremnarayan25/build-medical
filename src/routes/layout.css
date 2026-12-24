@@ -21,6 +21,8 @@
 	--color-accent: var(--accent);
 	--color-accent-hover: var(--accent-hover);
 	--color-accent-light: var(--accent-light);
+	--color-accent-solid: var(--accent-solid);
+	--color-accent-solid-hover: var(--accent-solid-hover);
 
 	/* Status Colors */
 	--color-success: var(--success);
@@ -35,6 +37,7 @@
 	/* Schedule H1 / Controlled / Narcotics Regulated Drugs */
 	--color-schedule-h1: var(--schedule-h1);
 	--color-schedule-h1-light: var(--schedule-h1-light);
+	--color-schedule-h1-solid: var(--schedule-h1-solid);
 
 	/* Sidebar Colors */
 	--color-sidebar: var(--sidebar);
@@ -56,16 +59,16 @@
 	--color-primary-900: #134e4a;
 	--color-primary-950: #042f2e;
 
-	/* ERP Design Radii */
+	/* ERP Design Radii (aligned with DESIGN.md: rounded-md = 6px, rounded-xl = 12px) */
 	--radius-xs: 4px;
 	--radius-sm: 6px;
-	--radius-md: 8px;
-	--radius-lg: 12px;
-	--radius-xl: 16px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--radius-xl: 12px;
 
-	/* Font Family */
-	--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-	--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	/* Native System Typography (zero external font blocking for offline LAN counters) */
+	--font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Light Mode Tokens (Default) */
@@ -82,9 +85,11 @@
 	--text-secondary: #334155;
 	--text-muted: #64748b;
 
-	--accent: #0d9488;
-	--accent-hover: #0f766e;
+	--accent: #0f766e;
+	--accent-hover: #115e59;
 	--accent-light: #ccfbf1;
+	--accent-solid: #0f766e;
+	--accent-solid-hover: #115e59;
 
 	--success: #15803d;
 	--success-light: #dcfce7;
@@ -97,6 +102,7 @@
 
 	--schedule-h1: #6d28d9;
 	--schedule-h1-light: #ede9fe;
+	--schedule-h1-solid: #6d28d9;
 
 	--sidebar: #0f172a;
 	--sidebar-hover: #1e293b;
@@ -120,9 +126,11 @@
 	--text-secondary: #cbd5e1;
 	--text-muted: #94a3b8;
 
-	--accent: #14b8a6;
-	--accent-hover: #2dd4bf;
+	--accent: #2dd4bf;
+	--accent-hover: #5eead4;
 	--accent-light: rgba(20, 184, 166, 0.2);
+	--accent-solid: #0f766e;
+	--accent-solid-hover: #0d9488;
 
 	--success: #22c55e;
 	--success-light: rgba(34, 197, 94, 0.15);
@@ -133,8 +141,9 @@
 	--info: #38bdf8;
 	--info-light: rgba(56, 189, 248, 0.15);
 
-	--schedule-h1: #a78bfa;
-	--schedule-h1-light: rgba(167, 139, 250, 0.15);
+	--schedule-h1: #c4b5fd;
+	--schedule-h1-light: rgba(167, 139, 250, 0.18);
+	--schedule-h1-solid: #6d28d9;
 
 	--sidebar: #0b1120;
 	--sidebar-hover: #1e293b;
@@ -185,7 +194,6 @@
 /* Base styles & typography */
 html {
 	font-family:
-		'Plus Jakarta Sans',
 		system-ui,
 		-apple-system,
 		BlinkMacSystemFont,
@@ -194,6 +202,10 @@ html {
 		sans-serif;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
+}
+
+.pb-safe {
+	padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Tabular figures for data, currencies, and numbers */

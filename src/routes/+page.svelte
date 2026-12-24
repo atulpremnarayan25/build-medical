@@ -29,6 +29,7 @@
 
 	let user = $derived(page.data?.user);
 	let mobileMenuOpen = $state(false);
+	let headerEl = $state<HTMLElement | null>(null);
 
 	// Store Setup & Counter Hardware Audit Form State
 	let storeName = $state('');
@@ -40,23 +41,70 @@
 	let existingHardware = $state('');
 	let isSubmitting = $state(false);
 	let auditSubmitted = $state(false);
+	let auditReferenceId = $state('');
 
-	function handleStoreAuditRequest(e: Event) {
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && mobileMenuOpen) {
+			mobileMenuOpen = false;
+		}
+	}
+
+	function handleWindowClick(e: MouseEvent) {
+		if (mobileMenuOpen && headerEl && !headerEl.contains(e.target as Node)) {
+			mobileMenuOpen = false;
+		}
+	}
+
+	async function handleStoreAuditRequest(e: Event) {
 		e.preventDefault();
-		if (!storeName.trim() || !contactName.trim() || !contactPhone.trim()) {
-			addToast('warning', 'Please enter store name, contact person, and phone number.');
+		const cleanStore = storeName.trim();
+		const cleanContact = contactName.trim();
+		const cleanPhone = contactPhone.trim();
+		const phoneDigits = cleanPhone.replace(/\D/g, '');
+
+		if (cleanStore.length < 2 || cleanContact.length < 2) {
+			addToast('warning', 'Please enter your store name and contact person name.');
+			return;
+		}
+		if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+			addToast('warning', 'Please enter a valid 10-digit mobile or WhatsApp number.');
 			return;
 		}
 
 		isSubmitting = true;
-		setTimeout(() => {
-			isSubmitting = false;
+		try {
+			const res = await fetch('/api/public/store-audit', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					storeName: cleanStore,
+					contactName: cleanContact,
+					contactPhone: cleanPhone,
+					storeType,
+					terminalCount,
+					drugLicenseNo: drugLicenseNo.trim(),
+					existingHardware: existingHardware.trim()
+				})
+			});
+
+			const payload = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				const errMsg =
+					payload?.error?.message ||
+					payload?.message ||
+					'Unable to record store assessment right now.';
+				addToast('error', errMsg);
+				return;
+			}
+
+			auditReferenceId = payload?.data?.referenceId || 'AUD-LOGGED';
 			auditSubmitted = true;
-			addToast(
-				'success',
-				`Deployment assessment logged for "${storeName.trim()}". Our team will reach out at ${contactPhone.trim()}.`
-			);
-		}, 400);
+			addToast('success', `Deployment assessment ${auditReferenceId} saved for "${cleanStore}".`);
+		} catch {
+			addToast('error', 'Network error while saving assessment. Please check your connection.');
+		} finally {
+			isSubmitting = false;
+		}
 	}
 
 	function resetAuditForm() {
@@ -65,6 +113,7 @@
 		contactPhone = '';
 		drugLicenseNo = '';
 		existingHardware = '';
+		auditReferenceId = '';
 		auditSubmitted = false;
 	}
 
@@ -192,6 +241,8 @@
 	];
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
+
 <svelte:head>
 	<title>MedStock ERP — Wholesale & Retail Pharmaceutical Management</title>
 	<meta
@@ -202,11 +253,14 @@
 
 <div class="flex min-h-screen flex-col bg-surface-secondary text-text-primary">
 	<!-- Sticky Header -->
-	<header class="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur-sm">
+	<header
+		bind:this={headerEl}
+		class="sticky top-0 z-50 border-b border-border bg-surface/95 backdrop-blur-sm"
+	>
 		<div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
 			<a href="/" class="flex items-center gap-2.5">
 				<div
-					class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-white shadow-2xs"
+					class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-solid text-white shadow-2xs"
 				>
 					<Cross class="h-5 w-5" />
 				</div>
@@ -223,7 +277,10 @@
 			</a>
 
 			<!-- Desktop Section Navigation -->
-			<nav class="hidden items-center gap-6 text-xs font-semibold text-text-secondary lg:flex">
+			<nav
+				aria-label="Primary landing sections"
+				class="hidden items-center gap-6 text-xs font-semibold text-text-secondary lg:flex"
+			>
 				{#each navLinks as link (link.href)}
 					<a href={link.href} class="transition-colors hover:text-accent">{link.label}</a>
 				{/each}
@@ -260,6 +317,8 @@
 					type="button"
 					class="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-text-secondary transition-colors hover:bg-surface-hover lg:hidden"
 					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					aria-expanded={mobileMenuOpen}
+					aria-controls="landing-mobile-drawer"
 					aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
 				>
 					{#if mobileMenuOpen}
@@ -273,8 +332,11 @@
 
 		<!-- Mobile Navigation Drawer -->
 		{#if mobileMenuOpen}
-			<div class="border-t border-border bg-surface px-4 pt-3 pb-4 lg:hidden">
-				<nav class="flex flex-col gap-1">
+			<div
+				id="landing-mobile-drawer"
+				class="border-t border-border bg-surface px-4 pt-3 pb-4 lg:hidden"
+			>
+				<nav aria-label="Mobile landing navigation" class="flex flex-col gap-1">
 					{#each navLinks as link (link.href)}
 						<a
 							href={link.href}
@@ -315,7 +377,7 @@
 				<!-- Left Column -->
 				<div class="lg:col-span-6">
 					<div
-						class="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-light/60 px-3 py-1 text-xs font-semibold text-accent"
+						class="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-light px-3 py-1 text-xs font-semibold text-accent"
 					>
 						<ShieldCheck class="h-3.5 w-3.5" />
 						<span>Offline-First LAN Appliance • Rule 65 &amp; GSTR-1 Ready</span>
@@ -391,7 +453,7 @@
 									</span>
 								</div>
 								<div
-									class="inline-flex items-center gap-1.5 rounded border border-accent/25 bg-accent-light/50 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent"
+									class="inline-flex items-center gap-1.5 rounded border border-accent/30 bg-accent-light px-2 py-0.5 font-mono text-[10px] font-semibold text-accent"
 								>
 									<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
 									<span>FEFO ACTIVE</span>
@@ -400,13 +462,15 @@
 
 							<!-- Barcode Scan Bar -->
 							<div
-								class="mb-3 flex items-center justify-between rounded-md border border-accent/30 bg-accent-light/30 px-3 py-2 font-mono text-xs text-accent"
+								class="mb-3 flex items-center justify-between rounded-md border border-accent/30 bg-accent-light px-3 py-2 font-mono text-xs text-accent"
 							>
 								<div class="flex items-center gap-2">
 									<Barcode class="h-4 w-4 shrink-0" />
 									<span class="font-semibold">SCAN [F1]: 8901030018821</span>
 								</div>
-								<span class="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white">
+								<span
+									class="rounded bg-accent-solid px-1.5 py-0.5 text-[10px] font-bold text-white"
+								>
 									FEFO LOT PICKED
 								</span>
 							</div>
@@ -441,12 +505,12 @@
 												₹650.00
 											</td>
 										</tr>
-										<tr class="bg-schedule-h1-light/25">
+										<tr class="bg-schedule-h1-light">
 											<td class="px-2.5 py-2">
 												<div class="flex items-center gap-1.5">
 													<span class="font-semibold text-text-primary">Augmentin 625 Duo</span>
 													<span
-														class="rounded bg-schedule-h1 px-1 py-0.5 font-mono text-[9px] font-bold text-white"
+														class="rounded bg-schedule-h1-solid px-1 py-0.5 font-mono text-[9px] font-bold text-white"
 													>
 														H1
 													</span>
@@ -631,7 +695,10 @@
 							<img
 								src="/images/about-doctor.jpg"
 								alt="Pharmacist verifying medicine batch expiry and stock inventory"
+								width="640"
+								height="478"
 								loading="lazy"
+								decoding="async"
 								class="h-72 w-full max-w-md rounded-lg object-cover"
 							/>
 							<div
@@ -677,14 +744,14 @@
 										class="flex h-10 w-10 items-center justify-center rounded-lg {mod.statutory
 											? 'bg-schedule-h1-light text-schedule-h1'
 											: mod.highlight
-												? 'bg-accent text-white'
-												: 'bg-accent-light/70 text-accent'}"
+												? 'bg-accent-solid text-white'
+												: 'bg-accent-light text-accent'}"
 									>
 										<mod.icon size={20} />
 									</div>
 									<span
 										class="rounded border px-2 py-0.5 font-mono text-[10px] font-semibold {mod.statutory
-											? 'border-schedule-h1/30 bg-schedule-h1-light/60 text-schedule-h1'
+											? 'border-schedule-h1/30 bg-schedule-h1-light text-schedule-h1'
 											: 'border-border bg-surface-secondary text-text-muted'}"
 									>
 										{mod.tag}
@@ -797,7 +864,7 @@
 						<div class="rounded-xl border border-border bg-surface p-5">
 							<div class="flex items-center justify-between">
 								<div
-									class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-light/70 text-accent"
+									class="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-light text-accent"
 								>
 									<spec.icon size={18} />
 								</div>
@@ -833,7 +900,10 @@
 							<img
 								src={item.image}
 								alt={item.name}
+								width="480"
+								height="360"
 								loading="lazy"
+								decoding="async"
 								class="h-40 w-full object-cover"
 							/>
 							<div class="flex flex-1 flex-col justify-between p-4">
@@ -872,8 +942,8 @@
 						</h2>
 						<p class="mt-3 text-sm leading-relaxed text-text-secondary">
 							Deploying across multiple billing counters or migrating existing product masters and
-							opening Khata balances? Submit your store configuration or start immediately with
-							self-serve store registration.
+							opening Khata balances? Log your store hardware profile locally on this server or
+							start immediately with self-serve store registration.
 						</p>
 
 						<div class="mt-6 space-y-2.5 text-xs text-text-secondary">
@@ -913,13 +983,22 @@
 										<CheckCircle2 size={24} />
 									</div>
 									<h3 class="mt-3 text-base font-bold text-text-primary">
-										Store Deployment Assessment Logged
+										Store Deployment Assessment Saved
 									</h3>
-									<p class="mx-auto mt-1.5 max-w-md text-xs text-text-secondary">
+									{#if auditReferenceId}
+										<div class="mt-1.5">
+											<span
+												class="inline-block rounded border border-border bg-surface-secondary px-2 py-0.5 font-mono text-[11px] font-semibold text-accent"
+											>
+												Ref: {auditReferenceId}
+											</span>
+										</div>
+									{/if}
+									<p class="mx-auto mt-2 max-w-md text-xs text-text-secondary">
 										Thank you, <span class="font-semibold text-text-primary">{contactName}</span>.
-										We have recorded the hardware profile for
+										The hardware assessment for
 										<span class="font-semibold text-text-primary">{storeName}</span>
-										({terminalCount}) and will contact
+										({terminalCount}) has been logged with contact number
 										<span class="font-mono">{contactPhone}</span>.
 									</p>
 									<div class="mt-5 flex justify-center gap-3">
@@ -945,6 +1024,7 @@
 												id="audit-store-name"
 												type="text"
 												required
+												maxlength="120"
 												bind:value={storeName}
 												placeholder="e.g. Gupta Pharma Distributors"
 												class="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
@@ -961,6 +1041,7 @@
 												id="audit-contact-name"
 												type="text"
 												required
+												maxlength="100"
 												bind:value={contactName}
 												placeholder="e.g. Rajesh Gupta"
 												class="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
@@ -980,6 +1061,9 @@
 												id="audit-phone"
 												type="tel"
 												required
+												inputmode="tel"
+												pattern=".*[0-9].*"
+												maxlength="20"
 												bind:value={contactPhone}
 												placeholder="+91 98765 43210"
 												class="w-full rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
@@ -995,6 +1079,7 @@
 											<input
 												id="audit-dl"
 												type="text"
+												maxlength="60"
 												bind:value={drugLicenseNo}
 												placeholder="Optional — e.g. UP-BAL-20B-10482"
 												class="w-full rounded-md border border-border bg-surface px-3 py-2 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
@@ -1049,6 +1134,7 @@
 										<input
 											id="audit-hardware"
 											type="text"
+											maxlength="300"
 											bind:value={existingHardware}
 											placeholder="e.g. 80mm USB thermal printer, migrating CSV item master from legacy software"
 											class="w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
@@ -1080,7 +1166,9 @@
 			<div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
 				<div>
 					<div class="flex items-center gap-2.5">
-						<div class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
+						<div
+							class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-solid text-white"
+						>
 							<Cross class="h-4 w-4" />
 						</div>
 						<span class="text-base font-bold text-sidebar-text-active">MedStock ERP</span>
@@ -1089,7 +1177,7 @@
 						Wholesale and retail pharmaceutical ERP built for FEFO batch accuracy, counter speed,
 						dual-party Khata ledgers, and Indian statutory GST &amp; Drugs Act compliance.
 					</p>
-					<div class="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] text-accent">
+					<div class="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] text-primary-400">
 						<Clock size={13} />
 						<span>100% Offline-First LAN Uptime</span>
 					</div>
@@ -1175,15 +1263,15 @@
 					</h4>
 					<ul class="mt-3 space-y-2 text-xs">
 						<li class="flex items-center gap-2">
-							<Phone size={14} class="text-accent" />
+							<Phone size={14} class="text-primary-400" />
 							<span class="font-mono text-sidebar-text-active">+91 98765 43210</span>
 						</li>
 						<li class="flex items-center gap-2">
-							<Mail size={14} class="text-accent" />
+							<Mail size={14} class="text-primary-400" />
 							<span>support@mederp-pharmacy.in</span>
 						</li>
 						<li class="flex items-center gap-2">
-							<MapPin size={14} class="text-accent" />
+							<MapPin size={14} class="text-primary-400" />
 							<span>Ballia, Uttar Pradesh — India</span>
 						</li>
 					</ul>

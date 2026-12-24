@@ -7,7 +7,7 @@ ALTER TABLE "stores" ADD COLUMN IF NOT EXISTS "banner_url" text;--> statement-br
 ALTER TABLE "stores" ADD COLUMN IF NOT EXISTS "is_active" boolean DEFAULT true NOT NULL;--> statement-breakpoint
 UPDATE "stores" SET "slug" = 'store-' || SUBSTRING("id"::text, 1, 8) WHERE "slug" IS NULL OR "slug" = 'main-store';--> statement-breakpoint
 UPDATE "stores" SET "slug" = 'main-store' WHERE "id" = (SELECT "id" FROM "stores" ORDER BY "created_at" ASC LIMIT 1);--> statement-breakpoint
-ALTER TABLE "stores" ALTER COLUMN "slug" SET DEFAULT 'main-store';--> statement-breakpoint
+ALTER TABLE "stores" ALTER COLUMN "slug" SET DEFAULT ('store-' || SUBSTRING(gen_random_uuid()::text, 1, 8));--> statement-breakpoint
 ALTER TABLE "stores" ALTER COLUMN "slug" SET NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "stores_slug_uq" ON "stores" USING btree ("slug");--> statement-breakpoint
 DROP INDEX IF EXISTS "products_barcode_uq";--> statement-breakpoint

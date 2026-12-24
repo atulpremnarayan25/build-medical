@@ -1,20 +1,62 @@
 {
-  "version": "7",
-  "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1787515807036,
-      "tag": "0000_init_postgres_schema",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1791349099676,
-      "tag": "0001_brainy_nocturne",
-      "breakpoints": true
-    }
-  ]
+	"version": "7",
+	"dialect": "postgresql",
+	"entries": [
+		{
+			"idx": 0,
+			"version": "7",
+			"when": 1787515807036,
+			"tag": "0000_init_postgres_schema",
+			"breakpoints": true
+		},
+		{
+			"idx": 1,
+			"version": "7",
+			"when": 1791349099676,
+			"tag": "0001_brainy_nocturne",
+			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "7",
+			"when": 1791400000000,
+			"tag": "0002_phase3_grn_purchases",
+			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "7",
+			"when": 1791500000000,
+			"tag": "0003_pks_pharma_masters",
+			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "7",
+			"when": 1791600000000,
+			"tag": "0004_add_related_purchase_id_to_payments",
+			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "7",
+			"when": 1791700000000,
+			"tag": "0005_performance_indexes",
+			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1793987433000,
+			"tag": "0006_multi_tenant_storefront",
+			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "7",
+			"when": 1798032000000,
+			"tag": "0007_returns_tenant_and_supplier",
+			"breakpoints": true
+		}
+	]
 }

@@ -70,7 +70,7 @@
 			></button>
 
 			<div
-				class="animate-in fade-in-50 zoom-in-95 absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
+				class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
 			>
 				<!-- Sales section -->
 				<div class="px-2.5 py-1 text-[10px] font-bold tracking-wider text-text-muted uppercase">
@@ -176,7 +176,7 @@
 			></button>
 
 			<div
-				class="animate-in fade-in-50 zoom-in-95 absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
+				class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
 			>
 				<div class="px-2.5 py-1 text-[10px] font-bold tracking-wider text-text-muted uppercase">
 					Statutory & Compliance
@@ -233,7 +233,7 @@
 			></button>
 
 			<div
-				class="animate-in fade-in-50 zoom-in-95 absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
+				class="absolute top-full left-0 z-50 mt-1 w-56 rounded-md border border-border bg-surface py-1 font-sans text-xs shadow-lg ring-1 ring-black/5"
 			>
 				<div class="px-2.5 py-1 text-[10px] font-bold tracking-wider text-text-muted uppercase">
 					Khata & Double-Entry Ledgers

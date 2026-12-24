@@ -325,7 +325,7 @@
 	<!-- SUB-DROPDOWN: Mode 2 - INLINE CANDIDATE BATCHES TABLE -->
 	{#if selectionMode === 'batches' && activeProduct}
 		<div
-			class="animate-in fade-in slide-in-from-top-1 absolute z-50 mt-1 max-h-80 w-full overflow-hidden rounded-lg border-2 border-accent bg-surface text-xs shadow-2xl ring-1 ring-black/10 duration-150 focus:outline-none"
+			class="absolute z-50 mt-1 max-h-80 w-full overflow-hidden rounded-lg border-2 border-accent bg-surface text-xs shadow-2xl ring-1 ring-black/10 duration-150 focus:outline-none"
 		>
 			<!-- Batch Selection Header -->
 			<div
@@ -344,7 +344,7 @@
 					<span class="text-sm font-bold text-text-primary">{activeProduct.name}</span>
 					{#if activeProduct.drugSchedule && activeProduct.drugSchedule !== 'none'}
 						<span
-							class="py-0.2 rounded px-1.5 text-[10px] font-bold tracking-wider uppercase
+							class="rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase
 							{activeProduct.drugSchedule === 'H1' || activeProduct.drugSchedule === 'X'
 								? 'border border-danger/20 bg-danger-light text-danger'
 								: 'border border-warning/20 bg-warning-light text-warning'}"
@@ -454,7 +454,7 @@
 								<td class="px-2 py-2 text-center">
 									{#if expired}
 										<span
-											class="py-0.2 rounded bg-danger px-1 text-[9px] font-black text-white uppercase"
+											class="rounded bg-danger px-1 py-0.5 text-[9px] font-black text-white uppercase"
 										>
 											Blocked
 										</span>

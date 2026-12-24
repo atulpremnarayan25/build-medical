@@ -14,7 +14,7 @@ import {
 	suppliersTable,
 	usersTable
 } from '$lib/server/db/schema.js';
-import { eq, ne, and, or, gte, lte, desc, inArray } from 'drizzle-orm';
+import { eq, ne, and, or, gte, lte, desc, inArray, sql } from 'drizzle-orm';
 import { toPaise, paiseToRupees } from '$lib/utils/money.js';
 import type { RequestEvent } from './$types';
 
@@ -546,10 +546,14 @@ export async function GET(event: RequestEvent) {
 		.leftJoin(salesTable, eq(returnsTable.originalSaleId, salesTable.id))
 		.leftJoin(customersTable, eq(salesTable.customerId, customersTable.id))
 		.leftJoin(purchasesTable, eq(returnsTable.originalPurchaseId, purchasesTable.id))
-		.leftJoin(suppliersTable, eq(purchasesTable.supplierId, suppliersTable.id))
+		.leftJoin(
+			suppliersTable,
+			sql`${suppliersTable.id} = COALESCE(${returnsTable.supplierId}, ${purchasesTable.supplierId})`
+		)
 		.where(
 			and(
 				or(
+					eq(returnsTable.storeId, storeId),
 					eq(usersTable.storeId, storeId),
 					eq(salesTable.storeId, storeId),
 					eq(purchasesTable.storeId, storeId)

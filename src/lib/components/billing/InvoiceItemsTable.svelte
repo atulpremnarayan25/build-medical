@@ -166,7 +166,7 @@
 								<p class="text-xs font-semibold text-text-primary">Line Items Grid Ready</p>
 								<p class="mt-1 text-[11px] text-text-muted">
 									Press <kbd
-										class="py-0.2 rounded border border-border-strong bg-surface-secondary px-1 font-mono text-[10px] font-bold text-accent shadow-2xs"
+										class="rounded border border-border-strong bg-surface-secondary px-1 py-0.5 font-mono text-[10px] font-bold text-accent shadow-2xs"
 										>F2</kbd
 									> to search products, or scan a barcode to add line items.
 								</p>
@@ -200,7 +200,7 @@
 								>
 								{#if item.drugSchedule && item.drugSchedule !== 'none'}
 									<span
-										class="py-0.2 inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 text-[9px] font-black tracking-wider uppercase
+										class="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-black tracking-wider uppercase
 										{item.drugSchedule === 'H1' || item.drugSchedule === 'X'
 											? 'border-2 border-danger bg-danger/15 font-extrabold text-danger shadow-2xs ring-1 ring-danger/30'
 											: 'border border-warning/30 bg-warning-light font-bold text-warning'}"
@@ -218,7 +218,7 @@
 						<!-- Pack -->
 						<td class="px-1.5 py-0.5 text-center">
 							<span
-								class="py-0.2 rounded bg-surface-secondary px-1.5 font-mono text-[10px] text-text-muted"
+								class="rounded bg-surface-secondary px-1.5 py-0.5 font-mono text-[10px] text-text-muted"
 							>
 								{item.pack || (item.packSize ? `1X${item.packSize}` : '1PH')}
 							</span>
@@ -227,7 +227,7 @@
 						<!-- Batch -->
 						<td class="px-2 py-0.5">
 							<span
-								class="py-0.2 inline-block max-w-[90px] truncate rounded border border-border-strong bg-surface px-1.5 font-mono text-[10px] font-bold text-text-primary"
+								class="inline-block max-w-[90px] truncate rounded border border-border-strong bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-text-primary"
 							>
 								{item.batchNumber}
 							</span>
@@ -260,11 +260,11 @@
 						<!-- Free / Deal -->
 						<td class="px-1.5 py-0.5 text-center font-mono text-[11px] text-text-muted">
 							{#if item.freeQuantity}
-								<span class="py-0.2 rounded bg-success/10 px-1 font-semibold text-success"
+								<span class="rounded bg-success/10 px-1 py-0.5 font-semibold text-success"
 									>+{item.freeQuantity}</span
 								>
 							{:else if item.schemeApplied}
-								<span class="py-0.2 rounded bg-accent-light px-1 text-[10px] text-accent"
+								<span class="rounded bg-accent-light px-1 py-0.5 text-[10px] text-accent"
 									>{item.schemeApplied}</span
 								>
 							{:else}
